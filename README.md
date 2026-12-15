@@ -150,7 +150,7 @@ Settings → System → Developer options → USB debugging. Use at your own ris
 | Component | Licence | Source |
 |---|---|---|
 | Scripts and documentation in this repository | GPL-2.0 ([LICENSE](LICENSE)) | this repository |
-| Android-side files in `devices/*/source/android/` (HALs, overlays, keyboard layouts) | Apache-2.0, as stated in each file, like the AOSP tree they extend | this repository |
+| Android-side files in `devices/*/source/android/` (HALs, overlays, keyboard layouts) | Apache-2.0 ([text](devices/general-mobile-e-tab4/source/android/LICENSE)), like the AOSP tree they extend | this repository |
 | Linux 7.1.1 + board changes (main and TWRP kernels) | GPL-2.0 | release assets `linux-7.1.1-*-source.tar.xz` + `.config` in `devices/general-mobile-e-tab4/source/` |
 | U-Boot 2026.10 + board changes (secondary boot loader) | GPL-2.0+ | release asset `u-boot-bl02-source.tar.xz` |
 | TWRP 3.7.0_9 | Apache-2.0 / GPL parts | project list with commits and our patches: `source/twrp-userspace/` |
@@ -162,6 +162,7 @@ Settings → System → Developer options → USB debugging. Use at your own ris
 | Broadcom Wi-Fi/BT firmware, NVRAM, stock images | proprietary | **not included**; extracted by you from the official zip |
 
 The GPL source of every binary is attached to the **same release** as the binary.
+Licence scope: everything in this repository is GPL-2.0 ([LICENSE](LICENSE)) except `devices/*/source/android/`, which is Apache-2.0. A file with its own licence header keeps that licence; `aosp-changes.patch` changes AOSP files under their original licences.
 Details: [`devices/general-mobile-e-tab4/THIRD_PARTY.md`](devices/general-mobile-e-tab4/THIRD_PARTY.md).
 
 ## Credits
