@@ -1,9 +1,13 @@
-﻿General Mobile E-Tab 4 (Exynos 4412) için Android 10 Go - TASLAK
-=================================================================
+﻿General Mobile E-Tab 4 (Exynos 4412) için Android 10 Go (nvx1)
+==============================================================
 
 General Mobile E-Tab 4 için resmî olmayan Android 10 (Go) (kod adı "mehmet", kart "willow"):
 Linux 7.1 çekirdeği, TWRP 3.7 kurtarma ve küçük bir ikinci U-Boot ile.
-eMMC'nin boot alanındaki stok önyükleyici DEĞİŞTİRİLMEZ. Durum: taslak, henüz yayınlanmadı.
+eMMC'nin boot alanındaki stok önyükleyici DEĞİŞTİRİLMEZ.
+Sürüm sayfası: https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1
+
+HANGİ TABLET? Yalnız YANDAN micro-USB ile şarj olan E-Tab 4 ("mehmet") içindir.
+ALTTAN 30 PİNLİ E-Tab 4 ve E-Tab 5 modellerine KURMAYIN.
 (README.md'nin Türkçe karşılığı. Komutlar aynen yazılır, çevrilmez.)
 
 

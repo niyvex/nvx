@@ -1,22 +1,134 @@
-# Android 10 Go for the General Mobile E-Tab 4 (Exynos 4412) — DRAFT
+# nvx for the General Mobile E-Tab 4
 
-Unofficial Android 10 (Go) for the General Mobile E-Tab 4 (codename `mehmet`, board `willow`)
-with a Linux 7.1 kernel, a TWRP 3.7 recovery and a small secondary U-Boot.
-The stock boot loader in the eMMC boot area is **not** changed.
+**[Türkçe](#türkçe)** · **[English](#english)** · [Detailed guide (English)](#detailed-guide-english) · [Tam Türkçe rehber: kurulum.txt](kurulum.txt) · [nvx project home](../../README.md)
 
-> Status: draft. Nothing here is released yet.
+Unofficial Android 10 (Go) for the General Mobile E-Tab 4 (Exynos 4412, codename `mehmet`, board `willow`):
+Linux 7.1.1 kernel, TWRP 3.7.0_9 recovery and a small secondary U-Boot.
+Not affiliated with General Mobile or the Ministry of National Education.
 
-## Contents
-- **Back to stock Android 4.2.2 at any time: see [Way back](#way-back)**
-- [Downloads](#downloads) · [Where to put the files](#where-to-put-the-files) · [What is installed](#what-is-installed)
-- [Steps](#steps) · [Manual commands](#manual-commands-without-the-scripts) · [Windows USB driver](#windows-usb-driver-once) · [Warning](#warning-no-adb-reboot-recovery-on-stock-android-4)
-- [Security](#security-adb-is-on) · [Known issues](#known-issues-and-tips) · [Optional: Magisk, LiteGapps](#optional-root-magisk-and-google-apps-litegapps) · [Licences](#licences)
+| | |
+|---|---|
+| Release | [`e-tab4-nvx1`](https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1) |
+| Android | 10 Go, build number `nvx1` (base `QP1A.190711.019.nvx1`) |
+| Kernel | `7.1.1-nvx1` |
+| Recovery | TWRP `3.7.0_9-nvx1` |
+| Works | display 60 Hz, touch, Wi-Fi, hotspot, Bluetooth (A2DP), sound, camera, mic, 720p hardware video, sleep, auto-rotate, light sensor |
+| Not yet | compass, smooth 1080p video |
+| Way back | stock Android 4.2.2, any time, from the official update zip |
+
+> **Which tablet? / Hangi tablet?** Only the E-Tab 4 that charges through a **micro-USB port on the side**
+> (codename `mehmet`). Do **not** install on E-Tab 4 or E-Tab 5 models with a **30-pin connector at the bottom**.
+> Yalnız **yandan micro-USB ile şarj olan** E-Tab 4 (`mehmet`) içindir. **Alttan 30 pinli** E-Tab 4 ve
+> E-Tab 5 modellerine **kurmayın**.
+
+---
+
+## Türkçe
+
+### Bu nedir?
+2014'ten kalan E-Tab 4 tabletler için resmî olmayan Android 10 (Go). Tabletin eMMC boot
+alanındaki stok önyükleyiciye dokunulmaz; stok Android 4.2.2'ye her zaman dönülebilir.
+
+### Başlamadan önce (5 kural)
+1. Tablet **en az %50 şarjlı**. Orijinal ya da sağlam kısa kablo, **USB hub yok**, doğrudan bilgisayara.
+2. Kurulum tabletteki **her şeyi siler**. Önce fotoğraf, video, belge ne varsa yedekleyin.
+3. Kurulum sürerken kabloya dokunmayın, bilgisayarı uykuya sokmayın.
+4. Sistem (p9) yazılırken ilerleme **~16 dakika %0'da** görünebilir. Donma değildir;
+   kabloyu çekmeyin, **en fazla 20 dakika** bekleyin.
+5. Paket klasörünün yolu kısa ve Türkçe karakter/boşluk içermeyen bir yer olsun (ör. `C:\etab4`).
+
+### İndirilecekler
+| Ne | Nereden |
+|---|---|
+| `E-Tab4-nvx1.zip` | [Sürüm sayfası `e-tab4-nvx1`](https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1) |
+| platform-tools (adb, fastboot) | https://developer.android.com/tools/releases/platform-tools |
+| Resmî E-Tab 4 güncelleme paketi | https://cdnvideo.eba.gov.tr/ETAB4/Yandan_sarjli_etab4.zip (topluluk paketi değil, yalnız bu) |
+| Yalnız Windows: Zadig | https://zadig.akeo.ie |
+
+`E-Tab4-nvx1.zip` SHA-256: `ce784c7658fb97c0a45476dab125466f638ca17009f797e70c0c43c61364fe17`
+([VirusTotal](https://www.virustotal.com/gui/file/ce784c7658fb97c0a45476dab125466f638ca17009f797e70c0c43c61364fe17)).
+Diğer dosyaların SHA-256 değerleri sürüm sayfasındadır.
+
+Wi-Fi/Bluetooth firmware'i bu depoda **yoktur**; kurulum betiği onu sizin bilgisayarınızda resmî
+paketten çıkarır.
+
+### Kurulum
+Adım adım Türkçe rehber: [`kurulum.txt`](kurulum.txt) (aynı dosya indirilen paketin içinde de var).
+Kısaca: paketi açın → `nvx.cmd` (Linux: `./nvx.sh`) → **1 Kurulum** → **5 Hepsini sırayla** →
+resmî zip'i seçin → onay sorusuna `evet` yazın → "Devam için Enter" görünce bitti.
+
+> **Fastboot'a geçiş:** stok Android 4.2.2'de fastboot'a giren **tuş yolu yoktur** (Ses Kısma + Güç
+> orada çalışmaz). Önce tablette Ayarlar → Tablet hakkında → "Derleme numarası"na 7 kez dokunun,
+> Geliştirici seçenekleri → **USB hata ayıklama**'yı açın, USB'yi takıp izin sorusunu onaylayın.
+> Menü tableti kendisi `adb reboot fastboot` ile fastboot'a alır (elle de çalıştırabilirsiniz).
+> Ses Kısma + Güç yalnız nvx1 kuruluyken işe yarar: ikinci U-Boot'un BOOT MENU'sünü açar, oradan "Fastboot".
+
+> **Sürücü hatası alırsanız** (fastboot tableti görmüyor): Zadig → Options → List All Devices →
+> "Android 1.0" → WinUSB → Install Driver. Sonra menüde **1 → 6** (USB sürücü düzeltmesi), sonra **1 → 5**.
+
+### Geri dönüş
+- **Stok Android 4.2.2:** menü → 5 Geri dönüş → resmî zip (her şey silinir, ~10 dk).
+- **Kurulumdan önceki hâl:** menü → 5 → 1 → `backup-<tarih>` klasörü. Bu yol da `/data`'yı siler ve
+  yeniden biçimlendirir (yedekteki uygulama verisi geri gelmez). Stok açılışta yine takılırsa tablet
+  kapalıyken **Güç + Ses Açma** → stok kurtarma → *wipe data/factory reset*.
+- Stok Android 4'te **`adb reboot recovery` kullanmayın** (tablet "Komut yok" döngüsüne girer).
+- `backup-<tarih>` klasörünü saklayın ama **kimseyle paylaşmayın** (stok yazılım + cihaza özel bilgi).
+
+### İsteğe bağlı: root ve Google uygulamaları
+Bu projenin parçası değildir; dosyaları burada **dağıtılmaz**, yalnız resmî sayfalarına bağlantı verilir.
+- Magisk: https://github.com/topjohnwu/Magisk/releases (denenen 31.1)
+- LiteGapps (Android 10, arm, core): https://sourceforge.net/projects/litegapps/files/litegapps/arm/29/core/
+  (yedek: https://litegapps.github.io/download.html). **Bedeli:** ~100-160 MB daha az boş RAM ve daha çok pil.
+- Google Play "sertifikasız cihaz": GSF kimliğini menü → 4 → 3 ile okuyun ve
+  https://www.google.com/android/uncertified adresine kaydedin.
+  **GSF kimliğinizi, ekran görüntülerini ve `logs/` klasörünü paylaşmayın.**
+- Kayıt için Magisk'te "Kabuk/Shell"e verilen kalıcı root iznini **kayıt bitince geri alın**:
+  o izin açıkken USB'ye takan herkes root olur.
+
+### Güvenlik
+USB hata ayıklama (ADB) varsayılan **açık**. Tablet paylaşılıyorsa veya öğrenciler kullanıyorsa:
+Ayarlar → Sistem → Geliştirici seçenekleri → USB hata ayıklama → kapat.
+
+**İmza anahtarı:** nvx1, AOSP'nin herkese açık **test anahtarlarıyla** (test-keys) imzalıdır. Bu anahtarı
+herkes bilir; onunla imzalanmış bir uygulama sistem yetkisi alabilir. Bu yüzden yalnız güvendiğiniz
+kaynaklardan (F-Droid, Google Play, geliştiricinin kendi sayfası) uygulama kurun; bilinmeyen APK kurmayın.
+Sonraki sürüm (nvx2) projenin kendi gizli anahtarlarıyla imzalanacak.
+
+Garanti yoktur. Kullanım sizin sorumluluğunuzdadır.
+
+---
+
+## English
+
+### What is this?
+Unofficial Android 10 (Go) for the 2014-era E-Tab 4. The stock boot loader in the eMMC boot area is
+not changed; you can go back to stock Android 4.2.2 at any time.
+
+### Before you start
+1. Battery **at least 50 %**. Original or a good short cable, **no USB hub**.
+2. Installing **erases everything** on the tablet. Back up your files first.
+3. Do not touch the cable and do not let the computer sleep during the install.
+4. While the system partition (p9) is written, progress may stay at **0 % for about 16 minutes**.
+   It is not frozen: do not unplug, wait **up to 20 minutes**.
+5. Extract the package to a short path without spaces or non-ASCII letters (e.g. `C:\etab4`).
+
+### Quick install
+Download `E-Tab4-nvx1.zip` from the [release page](https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1)
+(SHA-256 `ce784c76…64fe17`, [VirusTotal](https://www.virustotal.com/gui/file/ce784c7658fb97c0a45476dab125466f638ca17009f797e70c0c43c61364fe17)),
+platform-tools and the official update zip (links in [Downloads](#downloads)). Then: extract → `nvx.cmd`
+(Linux `./nvx.sh`) → **1 Install** → **5 All in order** → pick the official zip → type `yes` → done when you
+see "press Enter". Everything else (fastboot entry, Windows driver, way back, security, test-keys) is in the
+detailed guide below.
+
+---
+
+## Detailed guide (English)
 
 ## Downloads
 Required:
 | What | Where | File |
 |---|---|---|
-| This release | GitHub release page of this project | `E-Tab4-nvx1.zip` (SHA-256 on the release page) |
+| This release | [release page `e-tab4-nvx1`](https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1) | `E-Tab4-nvx1.zip` (SHA-256 on the release page) |
 | Android platform-tools (`adb`, `fastboot`) | https://developer.android.com/tools/releases/platform-tools | `platform-tools-latest-windows.zip` / `-linux.zip` |
 | Official E-Tab 4 update zip (Wi-Fi/Bluetooth firmware is taken from it on your computer) | https://cdnvideo.eba.gov.tr/ETAB4/Yandan_sarjli_etab4.zip | `Yandan_sarjli_etab4.zip` |
 | Windows only: USB driver tool | https://zadig.akeo.ie | `zadig-*.exe` |
@@ -245,6 +357,11 @@ but anyone who gets that approval (or the tablet unlocked) can install apps, rea
 storage and take backups over USB. If the tablet is used by students or shared, turn it off:
 Settings → System → Developer options → USB debugging. You use this software at your own risk.
 
+**Signing keys:** nvx1 is signed with AOSP's public **test keys** (test-keys). Everybody has these keys;
+an app signed with them can get system privileges. Install apps only from sources you trust (F-Droid,
+Google Play, the developer's own page) and no unknown APKs. The next release (nvx2) will be signed with
+the project's own private keys.
+
 ## Known issues and tips
 
 - **Installing an APK you downloaded:** in the Files app, do not open it from the "Downloads" view. Some sites send the file with a generic type, and that view then says "Can't open file". Open the device's internal storage instead, go to the `Download` folder and tap the APK there. Allow "install unknown apps" for Files when asked. Apps that are on F-Droid are easier to install from F-Droid.
@@ -275,3 +392,6 @@ recovery like this one. Never use `fastboot flash boot` in the stock fastboot: i
 
 ## Licences
 Kernel: GPL-2.0. Android: Apache-2.0 and others. Firmware: Broadcom, extracted by you, not redistributed.
+Full table, source archives and build steps: [project README](../../README.md#licences-and-sources),
+[THIRD_PARTY.md](THIRD_PARTY.md), [BUILDING.md](../../BUILDING.md), [SOURCES.md](../../SOURCES.md).
+Security issues: [SECURITY.md](../../SECURITY.md).

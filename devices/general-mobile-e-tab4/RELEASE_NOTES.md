@@ -1,15 +1,20 @@
 # e-tab4-nvx1
 
 First release for the General Mobile E-Tab 4: Android 10 Go (user build), Linux 7.1.1, TWRP 3.7.0_9,
-secondary U-Boot v3. Install, checks and the way back to stock Android 4.2.2: `README.md`
-(Turkish: `kurulum.txt`). Release files and their SHA-256: see the list on the release page.
+secondary U-Boot v3. Only for the E-Tab 4 with side micro-USB charging (`mehmet`); not for the bottom
+30-pin E-Tab 4/E-Tab 5 models.
+
+**Guide (English + Türkçe):** https://github.com/niyvex/nvx/tree/main/devices/general-mobile-e-tab4
+(full Turkish guide: [`kurulum.txt`](https://github.com/niyvex/nvx/blob/main/devices/general-mobile-e-tab4/kurulum.txt)).
+Install, checks and the way back to stock Android 4.2.2 are there and in the package's `README.md`/`kurulum.txt`.
+Release files and their SHA-256: see the list on this page.
 
 **Before you install:** installing erases everything on the tablet. The Android image is signed with
 AOSP's public test keys: install apps only from sources you trust. USB debugging is on after install.
 
 **Source code:** the GPL/LGPL source of every binary is attached to this release
 (`linux-7.1.1-nvx1-source.tar.xz`, `linux-7.1.1-twrp-source.tar.xz`, `u-boot-bl02-source.tar.xz`,
-`android-and-twrp-userspace-source.tar.xz`, `gpl-third-party-source.tar.xz`); build steps in `BUILDING.md`,
+`android-and-twrp-userspace-source.tar.xz`, `gpl-third-party-source.tar.xz`); build steps in [`BUILDING.md`](https://github.com/niyvex/nvx/blob/main/BUILDING.md),
 configs and our changes in `devices/general-mobile-e-tab4/source/` of the repository.
 
 **No warranty.** Unofficial software, not affiliated with General Mobile or the Ministry of National
