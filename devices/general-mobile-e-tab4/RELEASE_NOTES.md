@@ -81,6 +81,8 @@ fc7822686b55bf0a6d3edf63d9db270137513566a569f1d871c34c0d288ba390  E-Tab4-nvx1.1-
 77edf67b7460e2d390f7027001b6f32f311071709ce3f8e4a8661cda2eab9db6  E-Tab4-nvx1.1-images.zip
 3bcd8a7b1698a6c51c0d0036face10ea3291bd113f9ff67bacdc23e5a63c17e9  system-10go-nvx1.1.img (inside the zip)
 ```
+VirusTotal: [`E-Tab4-nvx1.1-scripts.zip`](https://www.virustotal.com/gui/file/fc7822686b55bf0a6d3edf63d9db270137513566a569f1d871c34c0d288ba390) (no vendor flagged it) · [`E-Tab4-nvx1.1.zip`](https://www.virustotal.com/gui/file/0cc26f19eb121f5f78879fb943a6b5f108c077efa97c493b960725b4d90fa651) (no vendor flagged it)
+
 Unchanged images (same as nvx1): `twrp-3.7.0_9-nvx1.img` ce806a7b…, `boot-7.1.1-nvx1.img` 0f0ffedb…,
 `bl02-v3-nvx1.img` 66229aed…, `bl02-ram-nvx1.img` 2a6ae852….
 
