@@ -1,3 +1,89 @@
+# e-tab4-nvx1.1
+
+> Veri koruyarak güncelleme bir tablette Linux'tan (`nvx.sh`) sınandı: veriler, uygulamalar, Magisk ve LiteGapps korundu.
+> Windows'taki aynı seçenek (menü 1 → 7) **deneysel**, henüz denenmedi. / The data-keeping update was tested on a tablet from Linux; the Windows entry (menu 1 → 7) is **experimental**, not yet tried.
+
+## Türkçe
+
+nvx1.1, nvx1'in düzeltme sürümüdür. Yalnız Android sistem imajı (p9) değişti; çekirdek, TWRP ve
+ikinci U-Boot nvx1 ile aynıdır. Derleme numarası: `nvx1.1`.
+
+**Değişiklikler**
+- **Facebook Lite çökmesi düzeldi.** nvx1'de Facebook Lite açılışta çöküyordu: Android Go yapılandırması
+  ana ekran widget servisini (`android.software.app_widgets`) içermiyor, widget kullanan uygulamalar
+  `AppWidgetManager` boş gelince kapanıyordu. nvx1.1 bu özelliği ekliyor, widget servisi çalışıyor.
+- **Dosyalar uygulaması "Dahili depolama"yı gösteriyor.** nvx1'de menüden "Dahili depolamayı göster"
+  seçilmeden görünmüyordu (AOSP varsayılanı). Artık varsayılan olarak açık.
+- **Simgesi olmayan uygulamalara otomatik simge yok.** Başlatıcı simgesi olmayan uygulamalar
+  (ör. LiteGapps'teki Google paket doğrulayıcı) artık ana ekranda kendiliğinden simge almıyor
+  (`show_hidden_icon_apps_enabled` varsayılanı 0; mevcut kurulumlarda da geçerli).
+- Paketteki `README.md` ve `kurulum.txt` güncellendi: "taslak" ibaresi yok, test-keys uyarısı var,
+  "nvx1'den güncelleme" bölümü eklendi.
+- Kurulum menüsüne **"Yalnız sistemi güncelle"** eklendi (Linux: Kurulum → 6, Windows: Kurulum → 7 — Windows'ta deneysel,
+  komut satırı `nvx.sh update --apply` / `nvx.cmd update --apply`).
+
+**Nasıl güncellenir**
+- **nvx1 kuruluysa (veriler korunur):** menü → Kurulum → "Yalnız sistemi güncelle". Yalnız p9 yazılır;
+  uygulamalar, ayarlar, fotoğraflar, Magisk ve LiteGapps **korunur**. Betik önce eski p9'u
+  `backup-update-<tarih>` klasörüne yedekler ve Wi-Fi/BT/video firmware'ini eski sistemden yenisine
+  taşır. İlk açılış 2-5 dakika sürebilir. Önemli dosyaları yine de önce bilgisayara kopyalayın.
+  Magisk'te "Kabuk" (Shell) için kalıcı root izni verdiyseniz işiniz bitince kaldırın.
+- **Stok Android 4.2.2'den ya da ilk kurulum:** nvx1'deki gibi tam kurulum (Kurulum → 5). Tablet silinir.
+
+**Bilinen sorunlar**
+- Sistem AOSP'nin herkese açık test anahtarlarıyla (test-keys) imzalı; yalnız güvendiğiniz
+  kaynaklardan uygulama kurun. Kendi anahtarlar nvx2'de.
+- USB hata ayıklama (ADB) varsayılan açık (RSA onayı ister).
+- Wi-Fi ekran kapalıyken (uykuda) ağdan ayrılıyor (firmware'de WoWLAN yok).
+- 1080p video akıcı değil (720p donanım çözme akıcı).
+- Pusula sürücüsü yok; ışık sensörü değerleri yaklaşık.
+- Dosyalar uygulamasında yatay ekranda yeniden adlandırırken yazılan metin görünmüyor.
+- İndirilen APK'yi "İndirilenler" görünümünden açmak bazı sitelerde "Dosya açılamıyor" diyor;
+  Dahili depolama → Download klasöründen açın.
+- Stok Android 4'te `adb reboot recovery` kullanmayın ("Komut yok" döngüsü).
+- 1 GB RAM: ağır web sayfalarında tarayıcı kapanabilir; LiteGapps boş RAM'i azaltır.
+- nvx1'deki Facebook Lite çökmesi nvx1.1'de **düzeldi**.
+
+## English
+
+nvx1.1 is a fix release of nvx1. Only the Android system image (p9) changed; kernel, TWRP and the
+secondary U-Boot are the same as in nvx1. Build number: `nvx1.1`.
+
+**Changes**
+- **Facebook Lite no longer crashes.** Android Go leaves out the app widget service
+  (`android.software.app_widgets`); apps that use `AppWidgetManager` without a null check crashed.
+  nvx1.1 declares the feature and the widget service runs.
+- **Files shows "Internal storage"** by default (in nvx1 only after "Show internal storage" in its menu).
+- **No automatic launcher icon for apps that have none** (e.g. Google's package verifier from LiteGapps):
+  `show_hidden_icon_apps_enabled` defaults to 0, also on existing installs.
+- Package `README.md`/`kurulum.txt`: no draft note, test-keys warning, new "Updating from nvx1" section.
+- New menu entry **"Update the system only"** (Linux Install → 6, Windows Install → 7 — experimental on Windows;
+  `nvx.sh update --apply` / `nvx.cmd update --apply`).
+
+**How to update**
+- **nvx1 installed (data kept):** menu → Install → "Update the system only". Only p9 is written; apps,
+  settings, photos, Magisk and LiteGapps are **kept**. The old p9 is saved to `backup-update-<date>` first and
+  the Wi-Fi/BT/video firmware is carried over. First boot takes 2-5 minutes. Copy important files first anyway.
+  If Magisk grants root to "Shell", remove that grant when you are done.
+- **From stock Android 4.2.2 / first install:** full install as for nvx1 (Install → 5). This erases the tablet.
+
+**Known issues:** public AOSP test-keys signature (own keys in nvx2); ADB on by default; Wi-Fi disconnects
+while asleep; 1080p video not smooth; no compass driver; Files rename box in landscape; APKs from the
+"Downloads" view may not open (use Internal storage → Download); no `adb reboot recovery` on stock
+Android 4; 1 GB RAM limits heavy web pages. The Facebook Lite crash of nvx1 is **fixed**.
+
+## SHA-256
+
+```
+6edd33a22e5b91d87275b87fcdf876ea2e2a2c121bd6ab801bd800d1dd6b3ee2  E-Tab4-nvx1.1.zip
+7846126be47d828b2c145ce888fc241191bdfe01dd2367655452fede6aa6698b  E-Tab4-nvx1.1.tar.xz
+3bcd8a7b1698a6c51c0d0036face10ea3291bd113f9ff67bacdc23e5a63c17e9  system-10go-nvx1.1.img (inside the zip)
+```
+Unchanged images (same as nvx1): `twrp-3.7.0_9-nvx1.img` ce806a7b…, `boot-7.1.1-nvx1.img` 0f0ffedb…,
+`bl02-v3-nvx1.img` 66229aed…, `bl02-ram-nvx1.img` 2a6ae852….
+
+---
+
 # e-tab4-nvx1
 
 First release for the General Mobile E-Tab 4: Android 10 Go (user build), Linux 7.1.1, TWRP 3.7.0_9,

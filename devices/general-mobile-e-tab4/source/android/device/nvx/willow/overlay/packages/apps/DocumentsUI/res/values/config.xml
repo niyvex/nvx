@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- nvx1.1: ExternalStorageProvider marks the primary volume FLAG_ADVANCED, so the Files app hid
+     "Internal storage" until "Show internal storage" was chosen in its menu. Show it by default. -->
+<resources>
+    <bool name="config_default_show_device_root">true</bool>
+</resources>

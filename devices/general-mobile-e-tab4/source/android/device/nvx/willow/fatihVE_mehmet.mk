@@ -283,3 +283,8 @@ PRODUCT_COPY_FILES += \
 # nvx0.9.23: Files app shows "Internal storage" (DocumentsUI needs this provider)
 PRODUCT_PACKAGES += ExternalStorageProvider
 
+
+# nvx1.1: go_handheld_core_hardware.xml has no android.software.app_widgets, so SystemServer never
+# starts AppWidgetService and apps that use AppWidgetManager without a null check crash (Facebook Lite).
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.software.app_widgets.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.software.app_widgets.xml

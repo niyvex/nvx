@@ -12,7 +12,7 @@ Kurulum rehberi, indirme bağlantıları ve uyarılar her cihazın kendi sayfas�
 
 | Device / Cihaz | Android | Latest release / Son sürüm | Guide / Rehber |
 |---|---|---|---|
-| General Mobile E-Tab 4 (side micro-USB charging, `mehmet`) / yandan micro-USB şarjlı | 10 Go | [`e-tab4-nvx1`](https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1) | **[devices/general-mobile-e-tab4](devices/general-mobile-e-tab4/)** (EN + TR) |
+| General Mobile E-Tab 4 (side micro-USB charging, `mehmet`) / yandan micro-USB şarjlı | 10 Go | [`e-tab4-nvx1.1`](https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1.1) | **[devices/general-mobile-e-tab4](devices/general-mobile-e-tab4/)** (EN + TR) |
 
 Install only the build made for your exact model. Read the device guide before you start; it lists
 model checks, downloads, SHA-256 values and how to go back.

@@ -8,10 +8,10 @@ Not affiliated with General Mobile or the Ministry of National Education.
 
 | | |
 |---|---|
-| Release | [`e-tab4-nvx1`](https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1) |
-| Android | 10 Go, build number `nvx1` (base `QP1A.190711.019.nvx1`) |
-| Kernel | `7.1.1-nvx1` |
-| Recovery | TWRP `3.7.0_9-nvx1` |
+| Release | [`e-tab4-nvx1.1`](https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1.1) (update of `e-tab4-nvx1`: only the Android system image changed) |
+| Android | 10 Go, build number `nvx1.1` (base `QP1A.190711.019`) |
+| Kernel | `7.1.1-nvx1` (unchanged) |
+| Recovery | TWRP `3.7.0_9-nvx1` (unchanged) |
 | Works | display 60 Hz, touch, Wi-Fi, hotspot, Bluetooth (A2DP), sound, camera, mic, 720p hardware video, sleep, auto-rotate, light sensor |
 | Not yet | compass, smooth 1080p video |
 | Way back | stock Android 4.2.2, any time, from the official update zip |
@@ -40,14 +40,12 @@ alanındaki stok önyükleyiciye dokunulmaz; stok Android 4.2.2'ye her zaman dö
 ### İndirilecekler
 | Ne | Nereden |
 |---|---|
-| `E-Tab4-nvx1.zip` | [Sürüm sayfası `e-tab4-nvx1`](https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1) |
+| `E-Tab4-nvx1.1.zip` | [Sürüm sayfası `e-tab4-nvx1.1`](https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1.1) |
 | platform-tools (adb, fastboot) | https://developer.android.com/tools/releases/platform-tools |
 | Resmî E-Tab 4 güncelleme paketi | https://cdnvideo.eba.gov.tr/ETAB4/Yandan_sarjli_etab4.zip (topluluk paketi değil, yalnız bu) |
 | Yalnız Windows: Zadig | https://zadig.akeo.ie |
 
-`E-Tab4-nvx1.zip` SHA-256: `ce784c7658fb97c0a45476dab125466f638ca17009f797e70c0c43c61364fe17`
-([VirusTotal](https://www.virustotal.com/gui/file/ce784c7658fb97c0a45476dab125466f638ca17009f797e70c0c43c61364fe17)).
-Diğer dosyaların SHA-256 değerleri sürüm sayfasındadır.
+`E-Tab4-nvx1.1.zip` ve diğer dosyaların SHA-256 değerleri sürüm sayfasındadır.
 
 Wi-Fi/Bluetooth firmware'i bu depoda **yoktur**; kurulum betiği onu sizin bilgisayarınızda resmî
 paketten çıkarır.
@@ -56,6 +54,14 @@ paketten çıkarır.
 Adım adım Türkçe rehber: [`kurulum.txt`](kurulum.txt) (aynı dosya indirilen paketin içinde de var).
 Kısaca: paketi açın → `nvx.cmd` (Linux: `./nvx.sh`) → **1 Kurulum** → **5 Hepsini sırayla** →
 resmî zip'i seçin → onay sorusuna `evet` yazın → "Devam için Enter" görünce bitti.
+
+### nvx1'den güncelleme (veriler korunur)
+nvx1 zaten kuruluysa her şeyi baştan kurmanız gerekmez. Menü → **1 Kurulum** → **6 Yalnız sistemi güncelle**
+(Windows'ta **1 → 7**, **deneysel**: Linux'ta tablette sınandı, Windows'ta henüz denenmedi). Yalnız sistem bölümü (p9) değişir; uygulamalar, ayarlar, fotoğraflar, Magisk ve
+LiteGapps **korunur**. Betik önce eski p9'u `backup-update-<tarih>` klasörüne yedekler, Wi-Fi/BT
+firmware'ini tabletteki eski sistemden alıp yeni sisteme taşır. Güncellemeden sonraki ilk açılış
+uygulamalar yeniden hazırlandığı için 2-5 dakika sürebilir. Yine de önemli dosyalarınızı önceden
+bilgisayara kopyalayın.
 
 > **Fastboot'a geçiş:** stok Android 4.2.2'de fastboot'a giren **tuş yolu yoktur** (Ses Kısma + Güç
 > orada çalışmaz). Önce tablette Ayarlar → Tablet hakkında → "Derleme numarası"na 7 kez dokunun,
@@ -89,7 +95,7 @@ Bu projenin parçası değildir; dosyaları burada **dağıtılmaz**, yalnız re
 USB hata ayıklama (ADB) varsayılan **açık**. Tablet paylaşılıyorsa veya öğrenciler kullanıyorsa:
 Ayarlar → Sistem → Geliştirici seçenekleri → USB hata ayıklama → kapat.
 
-**İmza anahtarı:** nvx1, AOSP'nin herkese açık **test anahtarlarıyla** (test-keys) imzalıdır. Bu anahtarı
+**İmza anahtarı:** nvx1 ve nvx1.1, AOSP'nin herkese açık **test anahtarlarıyla** (test-keys) imzalıdır. Bu anahtarı
 herkes bilir; onunla imzalanmış bir uygulama sistem yetkisi alabilir. Bu yüzden yalnız güvendiğiniz
 kaynaklardan (F-Droid, Google Play, geliştiricinin kendi sayfası) uygulama kurun; bilinmeyen APK kurmayın.
 Sonraki sürüm (nvx2) projenin kendi gizli anahtarlarıyla imzalanacak.
@@ -113,12 +119,18 @@ not changed; you can go back to stock Android 4.2.2 at any time.
 5. Extract the package to a short path without spaces or non-ASCII letters (e.g. `C:\etab4`).
 
 ### Quick install
-Download `E-Tab4-nvx1.zip` from the [release page](https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1)
-(SHA-256 `ce784c76…64fe17`, [VirusTotal](https://www.virustotal.com/gui/file/ce784c7658fb97c0a45476dab125466f638ca17009f797e70c0c43c61364fe17)),
-platform-tools and the official update zip (links in [Downloads](#downloads)). Then: extract → `nvx.cmd`
+Download `E-Tab4-nvx1.1.zip` from the [release page](https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1.1)
+(SHA-256 on the release page), platform-tools and the official update zip (links in [Downloads](#downloads)). Then: extract → `nvx.cmd`
 (Linux `./nvx.sh`) → **1 Install** → **5 All in order** → pick the official zip → type `yes` → done when you
 see "press Enter". Everything else (fastboot entry, Windows driver, way back, security, test-keys) is in the
 detailed guide below.
+
+### Updating from nvx1 (data kept)
+If nvx1 is already installed you do not need a full install. Menu → **1 Install** → **6 Update the system
+only** (Windows: **1 → 7**, **experimental**: tested on a tablet from Linux, not yet tried on Windows). Only the system partition (p9) changes; apps, settings, photos, Magisk and
+LiteGapps are **kept**. The script first saves the old p9 to `backup-update-<date>` and carries the
+Wi-Fi/BT firmware over from the old system. If Magisk's Superuser list grants root to "Shell", remove that grant when you no longer need it: anyone with USB access gets root while it is on. The first boot after the update takes 2-5 minutes while apps
+are prepared again. Copy important files to a computer first anyway.
 
 ---
 
@@ -128,7 +140,7 @@ detailed guide below.
 Required:
 | What | Where | File |
 |---|---|---|
-| This release | [release page `e-tab4-nvx1`](https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1) | `E-Tab4-nvx1.zip` (SHA-256 on the release page) |
+| This release | [release page `e-tab4-nvx1.1`](https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1.1) | `E-Tab4-nvx1.1.zip` (SHA-256 on the release page) |
 | Android platform-tools (`adb`, `fastboot`) | https://developer.android.com/tools/releases/platform-tools | `platform-tools-latest-windows.zip` / `-linux.zip` |
 | Official E-Tab 4 update zip (Wi-Fi/Bluetooth firmware is taken from it on your computer) | https://cdnvideo.eba.gov.tr/ETAB4/Yandan_sarjli_etab4.zip | `Yandan_sarjli_etab4.zip` |
 | Windows only: USB driver tool | https://zadig.akeo.ie | `zadig-*.exe` |
@@ -144,25 +156,24 @@ LiteGapps: Folders are named by date: open the newest one and download `LiteGapp
 ## Where to put the files
 | File | Do this |
 |---|---|
-| `E-Tab4-nvx1.zip` (Linux: `E-Tab4-nvx1.tar.xz`) | Right-click → "Extract here" or "Extract to folder", anywhere you like. Everything runs from that folder: double-click `nvx.cmd` (Linux: run `./nvx.sh` in a terminal). |
+| `E-Tab4-nvx1.1.zip` (Linux: `E-Tab4-nvx1.1.tar.xz`) | Right-click → "Extract here" or "Extract to folder", anywhere you like. Everything runs from that folder: double-click `nvx.cmd` (Linux: run `./nvx.sh` in a terminal). |
 | platform-tools zip | Extract it anywhere and add that folder to the user `Path` (Linux: your distribution's `adb`/`fastboot` packages also work). |
 | `Yandan_sarjli_etab4.zip`, Magisk APK, LiteGapps zip | Do **not** extract. Keep them anywhere (the package's `downloads` folder is handy). The menu asks for each file with a file dialog. |
 
 Release files (pick one way, SHA-256 of each is on the release page):
 | File | What |
 |---|---|
-| `E-Tab4-nvx1.zip` | full package: images, scripts, guides, `SHA256SUMS` |
-| `E-Tab4-nvx1.tar.xz` | the same for Linux |
-| `E-Tab4-nvx1-scripts.zip` + `E-Tab4-nvx1-images.zip` | the same split in two; extract both into the same place. Only the small scripts zip changes when a script is fixed. |
+| `E-Tab4-nvx1.1.zip` | full package: images, scripts, guides, `SHA256SUMS` |
+| `E-Tab4-nvx1.1.tar.xz` | the same for Linux |
 
-Contents of the package folder `E-Tab4-nvx1`:
+Contents of the package folder `E-Tab4-nvx1.1` (images whose name ends in `-nvx1` did not change in nvx1.1):
 | File | What it is |
 |---|---|
 | `twrp-3.7.0_9-nvx1.img` | TWRP 3.7.0_9 recovery (p6) |
 | `bl02-v3-nvx1.img` | secondary U-Boot, version 3 (p5) |
 | `bl02-ram-nvx1.img` | the same U-Boot built to stay in its fastboot; only started from RAM during install/restore, never written |
 | `boot-7.1.1-nvx1.img` | Linux 7.1.1 kernel + ramdisk (p8) |
-| `system-10go-nvx1.img` | Android 10 Go system (p9) |
+| `system-10go-nvx1.1.img` | Android 10 Go system (p9) |
 | `nvx.cmd`, `nvx.ps1` | Windows menu and all Windows functions (install, RAM test, verify, USB fix, firmware, restore, Magisk) |
 | `nvx.sh` | Linux menu and all Linux functions (same scope as `nvx.ps1`) |
 | `device/willow-twrp.sh` | helper script that runs inside TWRP on the tablet |
@@ -223,7 +234,7 @@ step 7 of 9.
 ## Manual commands (without the scripts)
 The scripts are only there to make installation easier; you can inspect the commands inside them.
 If `nvx.cmd`/`nvx.ps1`/`nvx.sh` fail or you prefer to run every step yourself, run the commands below
-from the extracted `E-Tab4-nvx1` folder (replace `mmcblk1` with `mmcblk0` if your tablet enumerates the
+from the extracted `E-Tab4-nvx1.1` folder (replace `mmcblk1` with `mmcblk0` if your tablet enumerates the
 eMMC as `mmcblk0`).
 
 ### 1. Enter fastboot mode
@@ -271,7 +282,7 @@ Format `/data` (`p10`) **without discard** (unmount both `/sdcard` and `/data` f
 adb shell "umount /sdcard 2>/dev/null; umount /data 2>/dev/null; mke2fs -t ext4 -E nodiscard -F /dev/block/mmcblk1p10"
 adb shell "mount -t ext4 /dev/block/mmcblk1p10 /data && mkdir -p /data/stage/fw"
 adb push twrp-3.7.0_9-nvx1.img /data/stage/twrp.img
-adb push system-10go-nvx1.img  /data/stage/system.img
+adb push system-10go-nvx1.1.img  /data/stage/system.img
 adb push boot-7.1.1-nvx1.img   /data/stage/boot.img
 adb push bl02-v3-nvx1.img      /data/stage/bl02.img
 adb push fw/brcm               /data/stage/fw/brcm
@@ -357,13 +368,14 @@ but anyone who gets that approval (or the tablet unlocked) can install apps, rea
 storage and take backups over USB. If the tablet is used by students or shared, turn it off:
 Settings → System → Developer options → USB debugging. You use this software at your own risk.
 
-**Signing keys:** nvx1 is signed with AOSP's public **test keys** (test-keys). Everybody has these keys;
+**Signing keys:** nvx1 and nvx1.1 are signed with AOSP's public **test keys** (test-keys). Everybody has these keys;
 an app signed with them can get system privileges. Install apps only from sources you trust (F-Droid,
 Google Play, the developer's own page) and no unknown APKs. The next release (nvx2) will be signed with
 the project's own private keys.
 
 ## Known issues and tips
 
+- **Fixed in nvx1.1:** Facebook Lite (and other apps that use home-screen widgets) crashed at start because Android Go leaves out the app widget service; the Files app now shows "Internal storage" without the menu option; apps that have no launcher icon (for example Google's package verifier from LiteGapps) no longer get an automatic icon.
 - **Installing an APK you downloaded:** in the Files app, do not open it from the "Downloads" view. Some sites send the file with a generic type, and that view then says "Can't open file". Open the device's internal storage instead, go to the `Download` folder and tap the APK there. Allow "install unknown apps" for Files when asked. Apps that are on F-Droid are easier to install from F-Droid.
 - **Renaming in the Files app (landscape):** with the keyboard open, the name box is squeezed and the text you type is not visible. This is an Android 10 Files app issue on short landscape screens.
 - **Sensors:** auto-rotate (accelerometer) and adaptive brightness (light sensor) work. The compass (HSCDTD008) has no driver yet. The light sensor sits behind a dark window, so readings are approximate.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# nvx.sh - E-Tab 4 (Exynos 4412) nvx1 Linux tool and menu.
+# nvx.sh - E-Tab 4 (Exynos 4412) nvx1.1 Linux tool and menu.
 # All Linux functions (checksums, file picker, firmware extraction, stock zip preparation,
 # install, RAM test, restore, optional Magisk/LiteGapps) live here.
 # Run with no arguments for the interactive menu, or pass a subcommand:
@@ -7,6 +7,7 @@
 #   ./nvx.sh firmware [--zip FILE | --adb] [--out DIR] [--mfc FILE]
 #   ./nvx.sh fastboot
 #   ./nvx.sh install  [--apply] [--ram-test] [--yes] [--firmware DIR] [--backup DIR]
+#   ./nvx.sh update   [--apply] [--yes] [--firmware DIR] [--backup DIR]   (system only, data kept)
 #   ./nvx.sh restore  (--from-backup DIR | --stock-zip ZIP) [--apply] [--yes]
 #   ./nvx.sh magisk   APK [--litegapps ZIP]
 set -uo pipefail
@@ -18,7 +19,7 @@ TWRP_IMG=twrp-3.7.0_9-nvx1.img
 BL02_IMG=bl02-v3-nvx1.img
 BL02_RAM_IMG=bl02-ram-nvx1.img
 BOOT_IMG=boot-7.1.1-nvx1.img
-SYSTEM_IMG=system-10go-nvx1.img
+SYSTEM_IMG=system-10go-nvx1.1.img
 URL_STOCK=https://cdnvideo.eba.gov.tr/ETAB4/Yandan_sarjli_etab4.zip
 STOCK=""; MAGISK=""; LITEGAPPS=""
 
@@ -542,6 +543,112 @@ do_install() {
   echo "Optional extras (Magisk, GApps): see README.md. They are not installed by this script."
 }
 
+# ---------- system update (nvx1.1): only p9, user data kept ----------
+do_update() {
+  local apply=0 yes=0 fw="" bk="$PKG/backup-update-$(date +%Y%m%d-%H%M%S)"
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --apply) apply=1; shift;;
+      --yes) yes=1; shift;;
+      --firmware) fw="$2"; shift 2;;
+      --backup) bk="$2"; shift 2;;
+      *) echo "usage: ./nvx.sh update [--apply] [--yes] [--firmware DIR] [--backup DIR]"; return 2;;
+    esac
+  done
+  run_i() { if [ $apply = 1 ]; then echo "+ $*"; "$@"; else echo "DRYRUN: $*"; fi; }
+  dev_i() { run_i adb shell "sh /tmp/willow-twrp.sh $*"; }
+
+  say "1/7 tools and checksums"
+  for t in adb fastboot sha256sum; do need "$t" || return 1; done
+  (cd "$PKG" && sha256sum -c --quiet SHA256SUMS) || { die "SHA256SUMS check failed: do not continue"; return 1; }
+  echo "package checksums OK"
+  if [ -n "$fw" ] && ! (cd "$fw" 2>/dev/null && sha256sum -c --quiet SHA256SUMS 2>/dev/null); then
+    echo "firmware folder not verified: the firmware already in the tablet's system partition is reused"; fw=""
+  fi
+
+  say "2/7 confirmation"
+  echo "Only the system partition (p9) is replaced by $SYSTEM_IMG."
+  echo "Apps, settings, photos, Magisk and LiteGapps (/data, p8) are KEPT. Requires nvx1 or newer installed."
+  echo "A copy of the old p9 is saved first to: $bk"
+  if [ $apply = 1 ] && [ $yes = 0 ]; then
+    local a; read -r -p "Type yes (or evet) to continue: " a || return 1
+    answer_ok "$a" || { die "cancelled"; return 1; }
+  fi
+
+  say "3/7 start TWRP from RAM (nothing written yet)"
+  if [ $apply = 1 ] && [ "$(adb get-state 2>/dev/null)" = recovery ]; then
+    echo "Tablet zaten TWRP (recovery) modunda; fastboot adımı atlanıyor."
+    wait_twrp_ready || { die "TWRP USB kararlı değil; hiçbir şey yazılmadı."; return 1; }
+  else
+    if [ $apply = 1 ]; then
+      [ "$(timeout 5 fastboot devices | grep -c .)" = 1 ] || { die "need exactly one tablet in fastboot mode / HATA: fastboot'ta tek bir tablet görünmeli (Adım 2)"; return 1; }
+    fi
+    run_i timeout 90 fastboot boot "$PKG/$BL02_RAM_IMG" || return 1
+    if [ $apply = 1 ]; then
+      echo "waiting for the secondary boot loader (up to 60 s)..."
+      local ok=0 i
+      for i in $(seq 60); do timeout 5 fastboot getvar nvj-version 2>&1 | grep -q 'BL02' && { ok=1; break; }; sleep 1; done
+      [ $ok = 1 ] || { die "BL02 did not appear in 60 s; nothing was written. / HATA: BL02 60 sn'de görünmedi, tablete hiçbir şey yazılmadı."; return 1; }
+    fi
+    run_i timeout 90 fastboot boot "$PKG/$TWRP_IMG" || return 1
+    if [ $apply = 1 ]; then
+      echo "waiting for TWRP (up to 120 s)..."
+      for i in $(seq 120); do [ "$(adb get-state 2>/dev/null)" = recovery ] && break; sleep 1; done
+      [ "$(adb get-state 2>/dev/null)" = recovery ] || { die "TWRP did not come up in 120 s; nothing was written. / HATA: TWRP 120 sn'de açılmadı, tablete hiçbir şey yazılmadı."; return 1; }
+      wait_twrp_ready || { die "TWRP USB connection dropped; nothing was written."; return 1; }
+    fi
+  fi
+  run_i adb push "$DEV_SCRIPT" /tmp/willow-twrp.sh || return 1
+  local mmc="mmcblkN"
+  if [ $apply = 1 ]; then
+    mmc=$(adb shell sh /tmp/willow-twrp.sh detect | tr -d '\r')
+    case "$mmc" in mmcblk[01]) echo "eMMC: $mmc";; *) die "eMMC layout check failed: $mmc"; return 1;; esac
+  else echo "DRYRUN: adb shell sh /tmp/willow-twrp.sh detect"; fi
+
+  say "4/7 backup of the current system partition p9 (~700 MB) to $bk"
+  run_i mkdir -p "$bk" || return 1
+  if [ $apply = 1 ]; then
+    local pb; pb=$(part_bytes 9)
+    if ! adb_pull_progress "4/7" "Yedek p9" "/dev/block/${mmc}p9" "$bk/p9.img" "$pb"; then
+      echo "UYARI: backup pull p9 kesildi; TWRP USB beklenip 1 kez yeniden deneniyor..."
+      wait_twrp_ready && adb_pull_progress "4/7" "Yedek p9" "/dev/block/${mmc}p9" "$bk/p9.img" "$pb" || return 1
+    fi
+    (cd "$bk" && sha256sum p9.img > SHA256SUMS && cat SHA256SUMS)
+  else
+    run_i adb pull "/dev/block/${mmc}p9" "$bk/p9.img" || return 1
+  fi
+
+  say "5/7 staging on /data WITHOUT formatting (needs 900 MB free) and firmware"
+  dev_i stage-keep 900 || { die "not enough room on /data or /data does not mount; nothing was written"; return 1; }
+  if [ -n "$fw" ]; then
+    run_i adb push "$fw/brcm" /data/stage/fw/brcm || return 1
+    [ ! -f "$fw/s5p-mfc.fw" ] || run_i adb push "$fw/s5p-mfc.fw" /data/stage/fw/s5p-mfc.fw || return 1
+  else
+    dev_i fw-save /data/stage/fw || { dev_i unstage; die "no firmware in the tablet's p9 and no verified firmware folder (menu 1 -> 1); nothing was written"; return 1; }
+  fi
+
+  say "6/7 copy $SYSTEM_IMG to the tablet"
+  run_i adb push "$PKG/$SYSTEM_IMG" /data/stage/system.img || return 1
+
+  say "7/7 write p9, verify, firmware, clean up"
+  if [ $apply = 1 ]; then
+    dev_progress "7/7" "p9 yaziliyor (system.img)" "sh /tmp/willow-twrp.sh write /data/stage/system.img 9" || return 1
+    dev_progress "7/7" "Firmware p9'a kopyalaniyor" "sh /tmp/willow-twrp.sh fw /data/stage/fw" || return 1
+  else
+    dev_i write /data/stage/system.img 9 || return 1
+    dev_i fw /data/stage/fw || return 1
+  fi
+  dev_i unstage || return 1
+  echo "Backup of the old p9: $bk (way back: write p9.img to p9 the same way)"
+  run_i adb shell reboot || true
+  if [ $apply = 1 ]; then
+    show_banner "GUNCELLEME TAMAMLANDI (7/7) - KABLOYU ARTIK CEKEBILIRSINIZ" \
+      "Tablet yeniden basliyor; ilk acilis uygulamalari hazirladigi icin 2-5 dakika surebilir." \
+      "Veriler ve uygulamalar korundu. Eski p9 yedegi: $bk" \
+      "Gunluk: $LOG"
+  fi
+}
+
 # ---------- restore ----------
 
 do_restore() {
@@ -743,6 +850,7 @@ KURULUM
  3  Adım 3: Kuru çalıştırma (hiçbir şey yazmaz)
  4  Adım 4: Kur (tabletteki her şey silinir, onay sorar)
  5  Hepsini sırayla
+ 6  Yalnız sistemi güncelle (nvx1 kuruluysa; uygulamalar ve veriler korunur, onay sorar)
  0  Geri
 T
     read -r -p "Seçim: " c || return 0
@@ -752,6 +860,7 @@ T
       3) do_install --firmware "$FW"; pause;;
       4) do_install --firmware "$FW" --apply; pause;;
       5) step1 && step_fastboot && do_install --firmware "$FW" && do_install --firmware "$FW" --apply; pause;;
+      6) step_fastboot && do_update --firmware "$FW" && do_update --firmware "$FW" --apply; pause;;
       0) return 0;;
     esac
   done
@@ -865,9 +974,10 @@ if [ $# -gt 0 ]; then
     firmware) do_firmware "$@"; exit $? ;;
     fastboot) step_fastboot; exit $? ;;
     install)  do_install "$@"; exit $? ;;
+    update)   do_update "$@"; exit $? ;;
     restore)  do_restore "$@"; exit $? ;;
     magisk)   do_magisk "$@"; exit $? ;;
-    *) echo "usage: ./nvx.sh [verify | firmware | fastboot | install | restore | magisk]"; exit 2 ;;
+    *) echo "usage: ./nvx.sh [verify | firmware | fastboot | install | update | restore | magisk]"; exit 2 ;;
   esac
 fi
 

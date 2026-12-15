@@ -1,10 +1,12 @@
-﻿General Mobile E-Tab 4 (Exynos 4412) için Android 10 Go (nvx1)
-==============================================================
+﻿General Mobile E-Tab 4 (Exynos 4412) için Android 10 Go (nvx1.1)
+================================================================
 
 General Mobile E-Tab 4 için resmî olmayan Android 10 (Go) (kod adı "mehmet", kart "willow"):
 Linux 7.1 çekirdeği, TWRP 3.7 kurtarma ve küçük bir ikinci U-Boot ile.
 eMMC'nin boot alanındaki stok önyükleyici DEĞİŞTİRİLMEZ.
-Sürüm sayfası: https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1
+Sürüm sayfası: https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1.1
+nvx1.1 = nvx1 + düzeltmeler; yalnız Android sistem imajı (p9) değişti. nvx1 kuruluysa verileri
+silmeden güncellemek için "NVX1'DEN GÜNCELLEME" bölümüne bak.
 
 HANGİ TABLET? Yalnız YANDAN micro-USB ile şarj olan E-Tab 4 ("mehmet") içindir.
 ALTTAN 30 PİNLİ E-Tab 4 ve E-Tab 5 modellerine KURMAYIN.
@@ -15,7 +17,8 @@ ALTTAN 30 PİNLİ E-Tab 4 ve E-Tab 5 modellerine KURMAYIN.
 -----------
   STOK ANDROID 4.2.2'YE HER ZAMAN DÖNÜLEBİLİR: "GERİ DÖNÜŞ" bölümüne bak.
   İndirilecek dosyalar - Dosyalar nereye? - Kurulanlar - Adımlar - Elle kurulum ve geri dönüş -
-  Windows USB sürücüsü - Uyarı (adb reboot recovery) - Geri dönüş - Güvenlik - Bilinen sorunlar -
+  Windows USB sürücüsü - Uyarı (adb reboot recovery) - nvx1'den güncelleme - Geri dönüş - Güvenlik -
+  Bilinen sorunlar -
   İsteğe bağlı: Magisk, LiteGapps - Lisanslar
 
 
@@ -23,7 +26,7 @@ ALTTAN 30 PİNLİ E-Tab 4 ve E-Tab 5 modellerine KURMAYIN.
 --------------------
 Zorunlu:
 - Bu sürüm: projenin GitHub sürüm sayfası
-    E-Tab4-nvx1.zip  (SHA-256 değeri sürüm sayfasında)
+    E-Tab4-nvx1.1.zip  (SHA-256 değeri sürüm sayfasında)
 - Android platform-tools (adb, fastboot):
     https://developer.android.com/tools/releases/platform-tools
     platform-tools-latest-windows.zip (Linux için -linux.zip)
@@ -45,7 +48,7 @@ Zorunlu:
 
 DOSYALAR NEREYE?
 ----------------
-- E-Tab4-nvx1.zip (Linux: E-Tab4-nvx1.tar.xz): sağ tık -> "Buraya çıkar" ya da "Klasöre çıkar",
+- E-Tab4-nvx1.1.zip (Linux: E-Tab4-nvx1.1.tar.xz): sağ tık -> "Buraya çıkar" ya da "Klasöre çıkar",
   istediğin yere. Her şey o klasörden çalışır: nvx.cmd dosyasına çift tıkla
   (Linux: terminalde ./nvx.sh).
 - platform-tools zip'i: istediğin yere çıkar ve o klasörü kullanıcı Path'ine ekle
@@ -54,19 +57,16 @@ DOSYALAR NEREYE?
   (paketteki downloads klasörü kullanışlı). Menü her dosyayı bir dosya seçme penceresiyle sorar.
 
 Yayın dosyaları (birini seç; her birinin SHA-256 değeri yayın sayfasında):
-  E-Tab4-nvx1.zip          tam paket: imajlar, betikler, rehberler, SHA256SUMS
-  E-Tab4-nvx1.tar.xz       aynısı, Linux için
-  E-Tab4-nvx1-scripts.zip + E-Tab4-nvx1-images.zip
-                           aynısı iki parça; ikisini de aynı yere çıkar. Bir betik
-                           düzeltilince yalnız küçük betik zip'i değişir.
+  E-Tab4-nvx1.1.zip        tam paket: imajlar, betikler, rehberler, SHA256SUMS
+  E-Tab4-nvx1.1.tar.xz     aynısı, Linux için
 
-Paket klasörünün (E-Tab4-nvx1) içi:
+Paket klasörünün (E-Tab4-nvx1.1) içi (adı -nvx1 ile biten imajlar nvx1.1'de değişmedi):
   twrp-3.7.0_9-nvx1.img   TWRP 3.7.0_9 kurtarma (p6)
   bl02-v3-nvx1.img        ikinci U-Boot, sürüm 3 (p5)
   bl02-ram-nvx1.img       aynı U-Boot, kendi fastboot'unda kalır; kurulum ve geri dönüşte
                           yalnız RAM'den açılır, hiçbir yere yazılmaz
   boot-7.1.1-nvx1.img     Linux 7.1.1 çekirdeği + ramdisk (p8)
-  system-10go-nvx1.img    Android 10 Go sistemi (p9)
+  system-10go-nvx1.1.img    Android 10 Go sistemi (p9)
   nvx.cmd, nvx.ps1        Windows menüsü ve tüm Windows işlevleri (kurulum, RAM testi, doğrulama,
                           USB düzeltmesi, firmware, geri dönüş, Magisk)
   nvx.sh                  Linux menüsü ve tüm Linux işlevleri (nvx.ps1 ile aynı kapsam)
@@ -136,7 +136,7 @@ ELLE KURULUM VE GERİ DÖNÜŞ (BETİKLER OLMADAN)
 ----------------------------------------------
 Betikler yalnızca kurulumu kolaylaştırmak için var; içindeki komutları inceleyebilirsin.
 nvx.cmd / nvx.ps1 / nvx.sh çalışmazsa ya da adımları kendin yürütmek istersen çıkarılan
-E-Tab4-nvx1 klasöründen aşağıdaki komutları sırayla kullanabilirsin (eMMC tablette mmcblk0
+E-Tab4-nvx1.1 klasöründen aşağıdaki komutları sırayla kullanabilirsin (eMMC tablette mmcblk0
 olarak görünürse komutlardaki mmcblk1 yerine mmcblk0 yaz).
 
 1) Fastboot moduna geçiş:
@@ -175,7 +175,7 @@ olarak görünürse komutlardaki mmcblk1 yerine mmcblk0 yaz).
      adb shell "umount /sdcard 2>/dev/null; umount /data 2>/dev/null; mke2fs -t ext4 -E nodiscard -F /dev/block/mmcblk1p10"
      adb shell "mount -t ext4 /dev/block/mmcblk1p10 /data && mkdir -p /data/stage/fw"
      adb push twrp-3.7.0_9-nvx1.img /data/stage/twrp.img
-     adb push system-10go-nvx1.img  /data/stage/system.img
+     adb push system-10go-nvx1.1.img  /data/stage/system.img
      adb push boot-7.1.1-nvx1.img   /data/stage/boot.img
      adb push bl02-v3-nvx1.img      /data/stage/bl02.img
      adb push fw/brcm               /data/stage/fw/brcm
@@ -245,6 +245,21 @@ açılışta "Komut yok" ekranına döner (bu döngüden çıkmak UART konsolu i
 tuşlarla gir: tablet kapalıyken logo görünene kadar Güç + Ses Açma.
 
 
+NVX1'DEN GÜNCELLEME (VERİLER KORUNUR)
+-------------------------------------
+nvx1 zaten kuruluysa baştan kurmak gerekmez: menü -> 1 Kurulum -> 6 "Yalnız sistemi güncelle"
+(Windows'ta 1 -> 7; DENEYSEL: Linux'ta tablette sınandı, Windows'ta henüz denenmedi), ya da
+    ./nvx.sh update --apply          (Windows: nvx.cmd update --apply)
+Yalnız sistem bölümü (p9) yeniden yazılır. Uygulamalar, ayarlar, fotoğraflar, Magisk ve LiteGapps
+KORUNUR (/data ve p8'e dokunulmaz). Betik sırasıyla: tableti fastboot'a alır, BL02 ve TWRP'yi
+RAM'den başlatır, eski p9'u bilgisayara backup-update-<tarih>/p9.img olarak yedekler, /data'yı
+BİÇİMLENDİRMEDEN geçici /data/stage klasörü açar (en az 900 MB boş yer ister), Wi-Fi/BT/video
+firmware'ini eski sistemden alır, yeni sistemi yazıp geri okuyarak doğrular, firmware'i yeni sisteme
+kopyalar, /data/stage'i siler ve tableti yeniden başlatır. Güncellemeden sonraki ilk açılış 2-5 dakika
+sürebilir (uygulamalar yeniden hazırlanır). Yine de önemli dosyalarını önce bilgisayara kopyala.
+Geri almak için: backup-update-<tarih>/p9.img'yi aynı yolla (TWRP'den willow-twrp.sh write) p9'a yaz.
+
+
 GERİ DÖNÜŞ
 ----------
 - Önceki haline: menü -> Geri dönüş -> 1 (backup klasörünü seçersin), ya da
@@ -267,11 +282,20 @@ OLARAK AÇIK. Bir bilgisayar onu ancak biri tablette RSA isteminde "İzin ver"e 
 kullanabilir; ama bu izni alan (ya da tabletin kilidini açık bulan) herkes USB üzerinden uygulama
 kurabilir, paylaşılan depolamayı okuyabilir ve yedek alabilir. Tablet öğrencilerce kullanılıyorsa
 ya da paylaşılıyorsa kapat: Ayarlar -> Sistem -> Geliştirici seçenekleri -> USB hata ayıklama.
+
+İMZA ANAHTARI: nvx1 ve nvx1.1, AOSP'nin herkese açık TEST ANAHTARLARIYLA (test-keys) imzalıdır. Bu
+anahtarı herkes bilir; onunla imzalanmış bir uygulama sistem yetkisi alabilir. Bu yüzden yalnız
+güvendiğin kaynaklardan (F-Droid, Google Play, geliştiricinin kendi sayfası) uygulama kur; bilinmeyen
+APK kurma. Sonraki sürüm (nvx2) projenin kendi gizli anahtarlarıyla imzalanacak.
 Bu yazılımı kullanma sorumluluğu sana aittir.
 
 
 BİLİNEN SORUNLAR VE İPUÇLARI
 ---------------------------
+- nvx1.1'de düzelenler: Facebook Lite (ve ana ekran widget'ı kullanan başka uygulamalar) açılışta
+  çöküyordu, çünkü Android Go widget servisini içermiyor; Dosyalar uygulaması artık "Dahili depolama"yı
+  menüden açmaya gerek kalmadan gösteriyor; simgesi olmayan uygulamalar (ör. LiteGapps'teki Google
+  paket doğrulayıcı) artık başlatıcıda kendiliğinden simge almıyor.
 - İndirdiğin bir APK'yi kurmak: Dosyalar uygulamasında onu "İndirilenler" görünümünden açma. Bazı
   siteler dosyayı genel bir türle gönderir ve o görünüm "Dosya açılamıyor" der. Cihazın dahili
   depolamasını aç, Download klasörüne git ve APK'ye orada dokun. Sorulunca Dosyalar için "bilinmeyen
@@ -306,6 +330,8 @@ GOOGLE PLAY KAYDI (tablet Play sertifikalı değil, Google oturum açmayı engel
    (önce Magisk -> Süper kullanıcı -> + -> "Kabuk" izni). "android_id"nin hemen arkasındaki rakamlar kimliktir.
 2. https://www.google.com/android/uncertified adresini aç, aynı Google hesabıyla gir, rakamları yaz,
    gönder. 10-30 dakika bekle, tableti yeniden başlat, sonra Play Store'da oturum aç.
+   Kayıt bitince Magisk -> Süper kullanıcı listesinde "Kabuk" (Shell) iznini KALDIR: açık kaldıkça
+   USB ile bağlanan herkes root olur.
 
 
 LİSANSLAR

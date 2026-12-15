@@ -1,4 +1,4 @@
-﻿# nvx.ps1 - E-Tab 4 (Exynos 4412) nvx1 Windows tool and menu.
+﻿# nvx.ps1 - E-Tab 4 (Exynos 4412) nvx1.1 Windows tool and menu.
 # All Windows helpers (checksums, timeout, file picker, USB driver fix, firmware extraction,
 # stock zip preparation, install, RAM test, restore, optional Magisk/LiteGapps) live here.
 # Run with no arguments (or via nvx.cmd) for the interactive menu, or pass a subcommand:
@@ -7,6 +7,7 @@
 #   nvx.ps1 firmware [-Zip FILE] [-Adb] [-Out DIR] [-Mfc FILE]
 #   nvx.ps1 fastboot
 #   nvx.ps1 install  [--apply] [--ram-test] [--yes] [--firmware DIR] [--backup DIR]
+#   nvx.ps1 update   [--apply] [--yes] [--firmware DIR] [--backup DIR]   (system only, data kept)
 #   nvx.ps1 restore  (--from-backup DIR | --stock-zip ZIP) [--apply] [--yes]
 #   nvx.ps1 magisk   APK [--litegapps ZIP]
 $ErrorActionPreference = "Stop"
@@ -24,7 +25,7 @@ $Script:TwrpImg      = "twrp-3.7.0_9-nvx1.img"
 $Script:Bl02Img      = "bl02-v3-nvx1.img"
 $Script:Bl02RamImg   = "bl02-ram-nvx1.img"
 $Script:BootImg      = "boot-7.1.1-nvx1.img"
-$Script:SystemImg    = "system-10go-nvx1.img"
+$Script:SystemImg    = "system-10go-nvx1.1.img"
 $Script:UrlStock     = "https://cdnvideo.eba.gov.tr/ETAB4/Yandan_sarjli_etab4.zip"
 $Script:StockZipPath = ""
 $Script:MagiskPath   = ""
@@ -1182,6 +1183,108 @@ function Invoke-Install {
   return 0
 }
 
+# ---------- system update (nvx1.1): only p9, user data kept ----------
+
+function Invoke-Update {
+  param([switch]$Apply, [switch]$Yes, [string]$Firmware = "", [string]$Backup = "")
+  if (-not $Backup) { $Backup = Join-Path $Script:Pkg ("backup-update-" + (Get-Date -Format "yyyyMMdd-HHmmss")) }
+
+  Write-NvxLog "== 1/7 tools and checksums"
+  foreach ($t in @("adb", "fastboot")) {
+    if (-not (Get-Command $t -ErrorAction SilentlyContinue)) { Write-NvxLog "ERROR: $t not found (C:\platform-tools)"; return 1 }
+  }
+  if (-not (Test-Checksums $Script:Pkg -Log)) { Write-NvxLog "ERROR: SHA256SUMS check failed"; return 1 }
+  if ($Firmware -and -not ((Test-Path -LiteralPath (Join-Path $Firmware "SHA256SUMS")) -and (Test-Checksums $Firmware))) {
+    Write-NvxLog "firmware folder not verified: the firmware already in the tablet's system partition is reused"
+    $Firmware = ""
+  }
+
+  Write-NvxLog "== 2/7 confirmation"
+  Write-NvxLog "Only the system partition (p9) is replaced by $($Script:SystemImg)."
+  Write-NvxLog "Apps, settings, photos, Magisk and LiteGapps (/data, p8) are KEPT. Requires nvx1 or newer installed."
+  Write-NvxLog "A copy of the old p9 is saved first to: $Backup"
+  if ($Apply -and -not $Yes) {
+    if (-not (Confirm-Yes "Type yes (or evet) to continue")) { Write-NvxLog "cancelled"; return 1 }
+  }
+
+  Write-NvxLog "== 3/7 start TWRP from RAM (nothing written yet)"
+  if ($Apply -and ((Get-AdbState) -eq "recovery")) {
+    Write-NvxLog "Tablet zaten TWRP (recovery) modunda; fastboot adımı atlanıyor."
+    if (-not (Wait-TwrpReady)) { Write-NvxLog "ERROR: TWRP USB kararlı değil; hiçbir şey yazılmadı."; return 1 }
+  } else {
+    $rc = Run-CmdStep $Apply "fastboot" @("boot", (Join-Path $Script:Pkg $Script:Bl02RamImg)) 90
+    if ($Apply) {
+      if ($rc -ne 0) { Write-NvxLog "ERROR: fastboot boot $Script:Bl02RamImg failed (rc=$rc)"; return 1 }
+      Write-NvxLog "waiting for the secondary boot loader (up to 60 s)..."
+      if (-not (Wait-Bl02)) { Write-NvxLog "ERROR: BL02 did not appear in 60 s; nothing was written. / HATA: BL02 60 sn'de görünmedi, tablete hiçbir şey yazılmadı."; return 1 }
+    }
+    $rc = Run-CmdStep $Apply "fastboot" @("boot", (Join-Path $Script:Pkg $Script:TwrpImg)) 90
+    if ($Apply) {
+      if ($rc -ne 0) { Write-NvxLog "ERROR: fastboot boot $Script:TwrpImg failed (rc=$rc)"; return 1 }
+      Write-NvxLog "waiting for TWRP (up to 120 s)..."
+      if (-not (Wait-AdbState "recovery" 120)) { Write-NvxLog "ERROR: TWRP did not come up in 120 s; nothing was written. / HATA: TWRP 120 sn'de açılmadı, tablete hiçbir şey yazılmadı."; return 1 }
+      if (-not (Wait-TwrpReady)) { Write-NvxLog "ERROR: TWRP USB connection dropped; nothing was written."; return 1 }
+    }
+  }
+  $rc = Run-CmdStep $Apply "adb" @("push", $Script:DeviceScript, "/tmp/willow-twrp.sh")
+  if ($Apply -and $rc -ne 0) { Write-NvxLog "ERROR: adb push willow-twrp.sh failed"; return 1 }
+  $mmc = "mmcblkN"
+  if ($Apply) {
+    $det = Invoke-WithTimeout 15 "adb" @("shell", "sh", "/tmp/willow-twrp.sh", "detect")
+    if ($det.ExitCode -eq 0 -and $det.Output) { $mmc = $det.Output.Trim() }
+  }
+  Write-NvxLog "eMMC: $mmc"
+  if ($Apply -and $mmc -notmatch '^mmcblk[01]$') { Write-NvxLog "ERROR: eMMC layout check failed ($mmc)"; return 1 }
+
+  Write-NvxLog "== 4/7 backup of the current system partition p9 (~700 MB) to $Backup"
+  if ($Apply) { [IO.Directory]::CreateDirectory($Backup) | Out-Null } else { Write-NvxLog "DRYRUN: mkdir `"$Backup`"" }
+  $dst = Join-Path $Backup "p9.img"
+  $pBytes = if ($Apply) { Get-Etab4PartBytes 9 } else { 0L }
+  $rc = Invoke-AdbPullProgress $Apply "4/7" "Yedek p9" "/dev/block/${mmc}p9" $dst $pBytes
+  if ($Apply -and $rc -ne 0) {
+    Write-NvxLog "UYARI: backup pull p9 kesildi (rc=$rc); TWRP USB beklenip 1 kez yeniden deneniyor..."
+    if ((Wait-AdbState "recovery" 30) -and (Wait-TwrpReady)) { $rc = Invoke-AdbPullProgress $Apply "4/7" "Yedek p9" "/dev/block/${mmc}p9" $dst $pBytes }
+  }
+  if ($Apply -and $rc -ne 0) { Write-NvxLog "ERROR: backup pull p9 failed; nothing was written"; return 1 }
+  if ($Apply) { Write-LinesLF (Join-Path $Backup "SHA256SUMS") @("$(Get-Sha256 $dst)  p9.img") }
+
+  Write-NvxLog "== 5/7 staging on /data WITHOUT formatting (needs 900 MB free) and firmware"
+  if ((Run-CmdStep $Apply "adb" @("shell", "sh /tmp/willow-twrp.sh stage-keep 900")) -ne 0 -and $Apply) {
+    Write-NvxLog "ERROR: not enough room on /data or /data does not mount; nothing was written"; return 1
+  }
+  if ($Firmware) {
+    if ((Invoke-AdbPushWithInfo $Apply "5/7" "Wi-Fi/BT firmware (brcm)" (Join-Path $Firmware "brcm") "/data/stage/fw/brcm") -ne 0 -and $Apply) { return 1 }
+    $mfc = Join-Path $Firmware "s5p-mfc.fw"
+    if (Test-Path -LiteralPath $mfc) {
+      if ((Invoke-AdbPushWithInfo $Apply "5/7" "Video firmware (s5p-mfc.fw)" $mfc "/data/stage/fw/s5p-mfc.fw") -ne 0 -and $Apply) { return 1 }
+    }
+  } else {
+    if ((Run-CmdStep $Apply "adb" @("shell", "sh /tmp/willow-twrp.sh fw-save /data/stage/fw")) -ne 0 -and $Apply) {
+      Run-CmdStep $Apply "adb" @("shell", "sh /tmp/willow-twrp.sh unstage") | Out-Null
+      Write-NvxLog "ERROR: no firmware in the tablet's p9 and no verified firmware folder (menu 1 -> 1); nothing was written"; return 1
+    }
+  }
+
+  Write-NvxLog "== 6/7 copy $($Script:SystemImg)"
+  if ((Invoke-AdbPushWithInfo $Apply "6/7" "Sistem imaji (system.img)" (Join-Path $Script:Pkg $Script:SystemImg) "/data/stage/system.img") -ne 0 -and $Apply) { return 1 }
+
+  Write-NvxLog "== 7/7 write p9, verify, firmware, clean up"
+  if ((Invoke-AdbShellProgress $Apply "7/7" "p9 yaziliyor (system.img)" "sh /tmp/willow-twrp.sh write /data/stage/system.img 9") -ne 0 -and $Apply) { return 1 }
+  if ((Invoke-AdbShellProgress $Apply "7/7" "Firmware p9'a kopyalaniyor" "sh /tmp/willow-twrp.sh fw /data/stage/fw") -ne 0 -and $Apply) { return 1 }
+  if ((Run-CmdStep $Apply "adb" @("shell", "sh /tmp/willow-twrp.sh unstage")) -ne 0 -and $Apply) { return 1 }
+  Write-NvxLog "Backup of the old p9: $Backup"
+  Run-CmdStep $Apply "adb" @("shell", "reboot") | Out-Null
+  if ($Apply) {
+    Set-NvxTitle "E-Tab 4 Guncelleme [TAMAMLANDI - 7/7]"
+    Show-NvxBanner "OK" "GUNCELLEME TAMAMLANDI (7/7) - KABLOYU ARTIK CEKEBILIRSINIZ" @(
+      "Tablet yeniden basliyor; ilk acilis uygulamalari hazirladigi icin 2-5 dakika surebilir.",
+      "Veriler ve uygulamalar korundu. Eski p9 yedegi: $Backup",
+      "Gunluk: $env:NVX_LOG"
+    )
+  }
+  return 0
+}
+
 # ---------- restore (from backup or stock Android 4.2.2) ----------
 
 function Invoke-Restore {
@@ -1462,6 +1565,7 @@ function Show-InstallMenu {
     Write-Host " 4  Adım 4: Kur (tabletteki her şey silinir, onay sorar)"
     Write-Host " 5  Hepsini sırayla"
     Write-Host " 6  USB sürücü düzeltmesi (Windows; fastboot tableti görmüyorsa, yönetici izni ister)"
+    Write-Host " 7  Yalnız sistemi güncelle (nvx1 kuruluysa; uygulamalar ve veriler korunur, onay sorar)"
     Write-Host " 0  Geri"
     $c = Read-Choice "Seçim"
     if ($null -eq $c -or $c -eq "0") { return }
@@ -1492,6 +1596,18 @@ function Show-InstallMenu {
         Set-NvxTitle "E-Tab 4 Android 10 Go"
       }
       "6" { Invoke-UsbFix -Quiet | Out-Null; Pause-Menu }
+      "7" {
+        if ((Step-Fastboot) -eq 0 -and (Invoke-Update -Firmware $Script:FwDir) -eq 0) {
+          Step-UsbCheck | Out-Null
+          $urc = Invoke-Update -Firmware $Script:FwDir -Apply
+          if ($urc -ne 0) {
+            Set-NvxTitle "E-Tab 4 Guncelleme [HATA]"
+            Show-NvxBanner "ERR" "GUNCELLEME TAMAMLANAMADI (HATA)" @("Ayrintilar ve gunluk: $env:NVX_LOG")
+          }
+        }
+        Pause-Menu
+        Set-NvxTitle "E-Tab 4 Android 10 Go"
+      }
     }
   }
 }
@@ -1711,6 +1827,18 @@ switch ($cmd) {
     }
     exit (Invoke-Install -Apply:$apply -RamTest:$ram -Yes:$yes -Firmware $fwArg -Backup $bkArg)
   }
+  "update" {
+    $apply = $false; $yes = $false; $fwArg = ""; $bkArg = ""
+    for ($i = 0; $i -lt $rest.Count; $i++) {
+      $tok = $rest[$i].ToLowerInvariant()
+      if ($tok -eq "-apply" -or $tok -eq "--apply")               { $apply = $true }
+      elseif ($tok -eq "-yes" -or $tok -eq "--yes")               { $yes   = $true }
+      elseif ($tok -eq "-firmware" -or $tok -eq "--firmware")     { $fwArg = $rest[++$i] }
+      elseif ($tok -eq "-backup" -or $tok -eq "--backup")         { $bkArg = $rest[++$i] }
+      else { Write-Host "usage: nvx.cmd update [--apply] [--yes] [--firmware DIR] [--backup DIR]"; exit 2 }
+    }
+    exit (Invoke-Update -Apply:$apply -Yes:$yes -Firmware $fwArg -Backup $bkArg)
+  }
   "restore" {
     $apply = $false; $yes = $false; $bkArg = ""; $szArg = ""
     for ($i = 0; $i -lt $rest.Count; $i++) {
@@ -1733,7 +1861,7 @@ switch ($cmd) {
     exit (Invoke-Magisk -Apk $apk -LiteGapps $lg)
   }
   default {
-    Write-Host "Kullanım: nvx.cmd [verify | usb-fix | firmware | fastboot | install | restore | magisk]"
+    Write-Host "Kullanım: nvx.cmd [verify | usb-fix | firmware | fastboot | install | update | restore | magisk]"
     exit 2
   }
 }

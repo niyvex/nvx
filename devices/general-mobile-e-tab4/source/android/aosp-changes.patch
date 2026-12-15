@@ -1353,3 +1353,14 @@
  define(`w_dir_perms', `{ open search write add_name remove_name lock }')
  define(`ra_dir_perms', `{ r_dir_perms add_name write }')
  define(`rw_dir_perms', `{ r_dir_perms w_dir_perms }')
+--- a/frameworks/base/services/core/java/com/android/server/pm/LauncherAppsService.java
++++ b/frameworks/base/services/core/java/com/android/server/pm/LauncherAppsService.java
+@@ -373,7 +373,7 @@
+                             .setPackage(packageName),
+                     user);
+             if (Settings.Global.getInt(mContext.getContentResolver(),
+-                    Settings.Global.SHOW_HIDDEN_LAUNCHER_ICON_APPS_ENABLED, 1) == 0) {
++                    Settings.Global.SHOW_HIDDEN_LAUNCHER_ICON_APPS_ENABLED, 0) == 0) { // nvx1.1: default off
+                 return launcherActivities;
+             }
+             if (launcherActivities == null) {

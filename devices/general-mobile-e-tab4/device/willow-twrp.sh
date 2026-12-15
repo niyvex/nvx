@@ -6,6 +6,9 @@
 #   verify IMG PART [SEEK_MIB]  only compare
 #   backup PART FILE            copy a whole partition to FILE (+ FILE.sha256)
 #   fw     DIR                  copy user firmware DIR/brcm/* into the system partition (p9)
+#   fw-save DIR                 copy the firmware now in p9 (brcm, s5p-mfc.fw) to DIR (p9 read only)
+#   stage-keep MIB              like stage, without formatting; fail if /data has less than MIB free
+#   unstage                     remove /data/stage (system update: user data stays)
 #   format-data                 make a fresh ext4 on p10 WITHOUT discard
 #   stage                       mount p10 on /data and create /data/stage (+ /data/stage/fw)
 #   restore-stage               mount p10 on /data (if needed) and create /data/nvx-restore
@@ -74,6 +77,27 @@ case "${1:-}" in
     [ ! -f "$2/s5p-mfc.fw" ] || run "F=$(dirname $T); cp $2/s5p-mfc.fw \$F/ && chmod 0644 \$F/s5p-mfc.fw && chcon u:object_r:vendor_file:s0 \$F/s5p-mfc.fw"
     run "sync && umount $M"
     echo "firmware copied into p9 (p9 checksum changes from here on)";;
+  fw-save)
+    [ $# -eq 2 ] || die "usage: fw-save DIR"
+    not_mounted 9; M=/tmp/p9s
+    run "mkdir -p $M && mount -t ext4 -o ro $(dev 9) $M"
+    T=$M/system/vendor/firmware; [ -d $M/system ] || T=$M/vendor/firmware
+    if [ -d $T/brcm ] && [ -n "$(ls $T/brcm 2>/dev/null)" ]; then
+      run "mkdir -p $2/brcm && cp $T/brcm/* $2/brcm/"
+      [ ! -f $T/s5p-mfc.fw ] || run "cp $T/s5p-mfc.fw $2/"
+      n=$(ls $2/brcm 2>/dev/null | wc -l); run "umount $M"; echo "firmware saved from p9: $n brcm files -> $2"
+    else
+      run "umount $M"; die "no firmware in p9 ($T/brcm)"
+    fi;;
+  stage-keep)
+    [ $# -eq 2 ] || die "usage: stage-keep MIB"
+    grep -q "^$(dev 10) " /proc/mounts || run "mount -t ext4 $(dev 10) /data"
+    free=$(df -k /data | awk 'NR==2{print int($4/1024)}')
+    [ "${DRYRUN:-0}" = 1 ] || [ "$free" -ge "$2" ] || die "/data has ${free} MiB free, need $2 MiB"
+    run "rm -rf /data/stage && mkdir -p /data/stage /data/stage/fw"; echo "stage ready (data kept): /data/stage, ${free} MiB free";;
+  unstage)
+    grep -q "^$(dev 10) " /proc/mounts || run "mount -t ext4 $(dev 10) /data"
+    run "rm -rf /data/stage && sync"; echo "/data/stage removed, user data kept";;
   format-data)
     umount_p10
     run "mke2fs -t ext4 -E nodiscard -F $(dev 10)"; echo "p10 formatted (no discard)";;
@@ -111,7 +135,7 @@ case "${1:-}" in
     run "mke2fs -F -q $F -L userdata $(dev 10)"
     run "dd if=/dev/zero of=$(dev 2) bs=4096 count=256 && sync"
     echo "PASS p10 formatted for stock (no discard), MISC cleared";;
-  *) sed -n '2,16p' "$0"; exit 2;;
+  *) sed -n '2,19p' "$0"; exit 2;;
 esac
 
 if [ "${1:-}" = write ]; then
