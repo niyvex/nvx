@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Soru ve sohbet / Questions and discussion
+    url: https://github.com/niyvex/nvx/discussions
+    about: Kurulum soruları ve genel konular için Discussions. / Use Discussions for install questions and general topics.
+  - name: Güvenlik açığı / Security vulnerability
+    url: https://github.com/niyvex/nvx/security/advisories/new
+    about: Güvenlik sorunlarını herkese açık issue yerine gizli bildirin. / Report security issues privately, not as a public issue.

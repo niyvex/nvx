@@ -1,0 +1,45 @@
+name: Hata bildirimi / Bug report
+description: Bir nvx sürümünde karşılaştığınız sorunu bildirin. / Report a problem with an nvx build.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Kişisel bilgi paylaşmayın.** E-posta, telefon numarası, seri numarası, IMEI, MAC/IP adresi, Google hesap/GSF kimliği, konum veya kişisel dosya adı yazmayın; loglarda bunları silin ya da `***` ile değiştirin.
+        **Do not share personal data.** No email, phone number, serial number, IMEI, MAC/IP address, Google account/GSF ID, location or personal file names; remove or mask them (`***`) in logs.
+  - type: input
+    id: device
+    attributes:
+      label: Cihaz modeli / Device model
+      description: Örn. General Mobile E-Tab 4 (yan micro-USB) / e.g. General Mobile E-Tab 4 (side micro-USB)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: nvx sürümü / nvx version
+      description: Ayarlar → Tablet hakkında → Derleme numarası, ya da release etiketi (örn. e-tab4-nvx1) / Settings → About → Build number, or release tag
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Ne yaptınız? / Steps to reproduce
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Ne bekliyordunuz, ne oldu? / Expected vs. actual result
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log (isteğe bağlı) / Logs (optional)
+      description: "`adb logcat -d` veya kurulum betiğinin log dosyası. Göndermeden önce kişisel bilgileri silin. / `adb logcat -d` or the install script log. Remove personal data first."
+      render: text
