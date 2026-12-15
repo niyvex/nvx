@@ -1,7 +1,5 @@
 # nvx: Android 10 for the General Mobile E-Tab 4
 
-> **TASLAK / DRAFT** — 2026-12-13. Nothing is released yet. / Henüz hiçbir şey yayınlanmadı.
-
 **[Türkçe](#türkçe)** · **[English](#english)**
 
 Unofficial Android 10 (Go) for the General Mobile E-Tab 4 (Exynos 4412, codename `mehmet`,
@@ -79,7 +77,14 @@ Bu projenin parçası değildir; dosyaları burada **dağıtılmaz**, yalnız re
 
 ### Güvenlik
 USB hata ayıklama (ADB) varsayılan **açık**. Tablet paylaşılıyorsa veya öğrenciler kullanıyorsa:
-Ayarlar → Sistem → Geliştirici seçenekleri → USB hata ayıklama → kapat. Kullanım sizin sorumluluğunuzdadır.
+Ayarlar → Sistem → Geliştirici seçenekleri → USB hata ayıklama → kapat.
+
+**İmza anahtarı:** nvx1, AOSP'nin herkese açık **test anahtarlarıyla** (test-keys) imzalıdır. Bu anahtarı
+herkes bilir; onunla imzalanmış bir uygulama sistem yetkisi alabilir. Bu yüzden yalnız güvendiğiniz
+kaynaklardan (F-Droid, Google Play, geliştiricinin kendi sayfası) uygulama kurun; bilinmeyen APK kurmayın.
+Sonraki sürüm (nvx2) projenin kendi gizli anahtarlarıyla imzalanacak.
+
+Garanti yoktur. Kullanım sizin sorumluluğunuzdadır.
 
 ---
 
@@ -142,7 +147,14 @@ Not part of this project and **not redistributed** here; links to the official p
 
 ### Security
 USB debugging (ADB) is **on** by default. If the tablet is shared or used by students, turn it off:
-Settings → System → Developer options → USB debugging. Use at your own risk.
+Settings → System → Developer options → USB debugging.
+
+**Signing keys:** nvx1 is signed with AOSP's public **test keys** (test-keys). Everybody has these keys;
+an app signed with them can get system privileges. Install apps only from sources you trust (F-Droid,
+Google Play, the developer's own page) and no unknown APKs. The next release (nvx2) will be signed with
+the project's own private keys.
+
+No warranty. Use at your own risk.
 
 ---
 
@@ -158,10 +170,12 @@ Settings → System → Developer options → USB debugging. Use at your own ris
 | Mesa (Lima), libdrm | MIT | upstream, unmodified; recipe in `source/android/mesa-build/` |
 | FREE Browser 3.6 (unmodified) | GPL-3.0-only | https://github.com/woheller69/browser |
 | F-Droid 2.0.3 (unmodified) | GPL-3.0-or-later | https://gitlab.com/fdroid/fdroidclient |
+| Unmodified GPL/LGPL parts of TWRP and AOSP (e2fsprogs, dosfstools, libblkid, iptables, iproute2, dnsmasq, f2fs-tools, gptfdisk, libcore/OpenJDK, …), FREE Browser, F-Droid | GPL / LGPL | release asset `gpl-third-party-source.tar.xz` (exact revisions listed in its `README.txt`) |
 | `s5p-mfc.fw`, `regulatory.db` | linux-firmware / ISC | downloaded from kernel.org, checked by SHA-256 |
 | Broadcom Wi-Fi/BT firmware, NVRAM, stock images | proprietary | **not included**; extracted by you from the official zip |
 
-The GPL source of every binary is attached to the **same release** as the binary.
+The GPL source of every binary is attached to the **same release** as the binary. How to build: [BUILDING.md](BUILDING.md).
+Security issues: [SECURITY.md](SECURITY.md).
 Licence scope: everything in this repository is GPL-2.0 ([LICENSE](LICENSE)) except `devices/*/source/android/`, which is Apache-2.0. A file with its own licence header keeps that licence; `aosp-changes.patch` changes AOSP files under their original licences.
 Details: [`devices/general-mobile-e-tab4/THIRD_PARTY.md`](devices/general-mobile-e-tab4/THIRD_PARTY.md).
 

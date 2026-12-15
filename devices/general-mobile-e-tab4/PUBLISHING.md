@@ -6,7 +6,7 @@ Release `e-tab4-nvx1` (attach every file of `devices/general-mobile-e-tab4/asset
   E-Tab4-nvx1.tar.xz         the same for Linux
   E-Tab4-nvx1-scripts.zip    scripts and guides only
   E-Tab4-nvx1-images.zip     the five images only (unpack with the scripts zip to the same place)
-  *-source.tar.xz            GPL sources of the kernels, U-Boot, Android and TWRP changes
+  *-source.tar.xz            GPL sources: kernels, U-Boot, Android and TWRP changes, unmodified third-party GPL parts
 
 Release page text: the list below (from assets/SHA256SUMS-release.txt), and the link to the way back
 (README "Way back").
@@ -15,6 +15,7 @@ a9f940e372acb6a7cec645f3220525910f95dedb98dad9728c71de6ee5825927  E-Tab4-nvx1.ta
 02d3165e5cec66bc4acaa13cf668112172d4cfec28cc9b8419f168deb4d4791b  E-Tab4-nvx1-scripts.zip
 27ae32f63ceeb44af92c0a26121d75a5ce97663cac0d716c8642dc1a7ed0dd1f  E-Tab4-nvx1-images.zip
 7221c03706ed033ff7211cb9927c3f5fd6d0d48abcd0d622ed49df4f40110bc0  android-and-twrp-userspace-source.tar.xz
+49b88a6522fb5a57e498e87fc1ac0d8ba9e4300756673b782b319dd0e9afa9d6  gpl-third-party-source.tar.xz
 abb83906b006256e3c3c3b3b104b166055cbc84da52863edb83e94d57598bb15  linux-7.1.1-nvx1-source.tar.xz
 116b0f0d7e5f7328d237170262e5252d6e22d035868b6b144887c90ecc5d1114  linux-7.1.1-twrp-source.tar.xz
 22b35b69be1f0f8dc95c01dabc3479525d4039a242c24af4631b1e08c967e70a  u-boot-bl02-source.tar.xz
