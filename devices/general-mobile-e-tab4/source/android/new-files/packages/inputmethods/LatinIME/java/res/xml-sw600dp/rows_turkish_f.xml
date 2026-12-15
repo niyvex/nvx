@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Licensed under the Apache License, Version 2.0.
+     Tablet (sw600dp) rows for the Turkish f layout: delete on row 1, enter on row 2 (run6: no enter key). -->
+<merge xmlns:latin="http://schemas.android.com/apk/res/com.android.inputmethod.latin">
+    <include latin:keyboardLayout="@xml/key_styles_common" />
+    <Row>
+        <include latin:keyboardLayout="@xml/rowkeys_turkish_f1" latin:keyWidth="7.5%p" />
+        <Key latin:keyStyle="deleteKeyStyle" latin:keyWidth="fillRight" />
+    </Row>
+    <Row>
+        <include latin:keyboardLayout="@xml/rowkeys_turkish_f2" latin:keyWidth="7.5%p" />
+        <Key latin:keyStyle="enterKeyStyle" latin:keyWidth="fillRight" />
+    </Row>
+    <Row>
+        <Key latin:keyStyle="shiftKeyStyle" latin:keyWidth="10.0%p" />
+        <include latin:keyboardLayout="@xml/rowkeys_turkish_f3" latin:keyWidth="8.0%p" />
+        <Key latin:keyStyle="shiftKeyStyle" latin:keyWidth="fillRight" />
+    </Row>
+    <include latin:keyboardLayout="@xml/row_qwerty4" />
+</merge>

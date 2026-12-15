@@ -1,0 +1,41 @@
+// Mesa 27.0.0-devel (4be9918e) built with NDK r27d for armv7 (cortex-a9), Android API 29:
+// Lima (Mali-400) + softpipe/kms_swrast, EGL/GLES1/GLES2. Build: raporlar/nvx_A10_C5/mesa-build.sh
+// Selected with ro.hardware.egl=mesa (board). libdrm 2.4.134 is linked statically.
+cc_prebuilt_library_shared {
+    name: "libgallium_dri",
+    vendor: true,
+    srcs: ["libgallium_dri.so"],
+    compile_multilib: "32",
+    check_elf_files: false,
+    strip: { none: true },
+}
+cc_prebuilt_library_shared {
+    name: "libEGL_mesa",
+    vendor: true,
+    relative_install_path: "egl",
+    srcs: ["libEGL_mesa.so"],
+    compile_multilib: "32",
+    check_elf_files: false,
+    strip: { none: true },
+    required: ["libgallium_dri"],
+}
+cc_prebuilt_library_shared {
+    name: "libGLESv1_CM_mesa",
+    vendor: true,
+    relative_install_path: "egl",
+    srcs: ["libGLESv1_CM_mesa.so"],
+    compile_multilib: "32",
+    check_elf_files: false,
+    strip: { none: true },
+    required: ["libgallium_dri"],
+}
+cc_prebuilt_library_shared {
+    name: "libGLESv2_mesa",
+    vendor: true,
+    relative_install_path: "egl",
+    srcs: ["libGLESv2_mesa.so"],
+    compile_multilib: "32",
+    check_elf_files: false,
+    strip: { none: true },
+    required: ["libgallium_dri"],
+}

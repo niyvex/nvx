@@ -1,0 +1,310 @@
+﻿General Mobile E-Tab 4 (Exynos 4412) için Android 10 Go - TASLAK
+=================================================================
+
+General Mobile E-Tab 4 için resmî olmayan Android 10 (Go) (kod adı "mehmet", kart "willow"):
+Linux 7.1 çekirdeği, TWRP 3.7 kurtarma ve küçük bir ikinci U-Boot ile.
+eMMC'nin boot alanındaki stok önyükleyici DEĞİŞTİRİLMEZ. Durum: taslak, henüz yayınlanmadı.
+(README.md'nin Türkçe karşılığı. Komutlar aynen yazılır, çevrilmez.)
+
+
+İÇİNDEKİLER
+-----------
+  STOK ANDROID 4.2.2'YE HER ZAMAN DÖNÜLEBİLİR: "GERİ DÖNÜŞ" bölümüne bak.
+  İndirilecek dosyalar - Dosyalar nereye? - Kurulanlar - Adımlar - Elle kurulum ve geri dönüş -
+  Windows USB sürücüsü - Uyarı (adb reboot recovery) - Geri dönüş - Güvenlik - Bilinen sorunlar -
+  İsteğe bağlı: Magisk, LiteGapps - Lisanslar
+
+
+İNDİRİLECEK DOSYALAR
+--------------------
+Zorunlu:
+- Bu sürüm: projenin GitHub sürüm sayfası
+    E-Tab4-nvx1.zip  (SHA-256 değeri sürüm sayfasında)
+- Android platform-tools (adb, fastboot):
+    https://developer.android.com/tools/releases/platform-tools
+    platform-tools-latest-windows.zip (Linux için -linux.zip)
+- Resmî E-Tab 4 güncelleme zip'i (Wi-Fi/Bluetooth firmware'i bilgisayarında bundan çıkarılır):
+    https://cdnvideo.eba.gov.tr/ETAB4/Yandan_sarjli_etab4.zip
+- Yalnız Windows: USB sürücü aracı Zadig
+    https://zadig.akeo.ie   (zadig-*.exe)
+
+İsteğe bağlı (root ve Google uygulamaları, en alttaki bölüme bak):
+- Magisk:   https://github.com/topjohnwu/Magisk/releases   (denenen: Magisk-v31.1.apk)
+- LiteGapps (Android 10 ARM):
+            https://sourceforge.net/projects/litegapps/files/litegapps/arm/29/core/
+            (denenen: LiteGapps-core-arm-10.0-*-official.zip)
+            Klasörler tarihle adlandırılmıştır: en yeni tarihli klasörü açın ve
+            LiteGapps-core-arm-10.0-*-official.zip dosyasını indirin (zip'i açmayın). İndirme
+            başlamazsa aynı sayfaya dönüp tekrar deneyin. Yedek:
+            https://litegapps.github.io/download.html (LiteGapps, arm, Android 10).
+
+
+DOSYALAR NEREYE?
+----------------
+- E-Tab4-nvx1.zip (Linux: E-Tab4-nvx1.tar.xz): sağ tık -> "Buraya çıkar" ya da "Klasöre çıkar",
+  istediğin yere. Her şey o klasörden çalışır: nvx.cmd dosyasına çift tıkla
+  (Linux: terminalde ./nvx.sh).
+- platform-tools zip'i: istediğin yere çıkar ve o klasörü kullanıcı Path'ine ekle
+  (Linux'ta dağıtımın adb/fastboot paketleri de olur).
+- Yandan_sarjli_etab4.zip, Magisk APK, LiteGapps zip: ÇIKARMA. İstediğin yerde dursun
+  (paketteki downloads klasörü kullanışlı). Menü her dosyayı bir dosya seçme penceresiyle sorar.
+
+Yayın dosyaları (birini seç; her birinin SHA-256 değeri yayın sayfasında):
+  E-Tab4-nvx1.zip          tam paket: imajlar, betikler, rehberler, SHA256SUMS
+  E-Tab4-nvx1.tar.xz       aynısı, Linux için
+  E-Tab4-nvx1-scripts.zip + E-Tab4-nvx1-images.zip
+                           aynısı iki parça; ikisini de aynı yere çıkar. Bir betik
+                           düzeltilince yalnız küçük betik zip'i değişir.
+
+Paket klasörünün (E-Tab4-nvx1) içi:
+  twrp-3.7.0_9-nvx1.img   TWRP 3.7.0_9 kurtarma (p6)
+  bl02-v3-nvx1.img        ikinci U-Boot, sürüm 3 (p5)
+  bl02-ram-nvx1.img       aynı U-Boot, kendi fastboot'unda kalır; kurulum ve geri dönüşte
+                          yalnız RAM'den açılır, hiçbir yere yazılmaz
+  boot-7.1.1-nvx1.img     Linux 7.1.1 çekirdeği + ramdisk (p8)
+  system-10go-nvx1.img    Android 10 Go sistemi (p9)
+  nvx.cmd, nvx.ps1        Windows menüsü ve tüm Windows işlevleri (kurulum, RAM testi, doğrulama,
+                          USB düzeltmesi, firmware, geri dönüş, Magisk)
+  nvx.sh                  Linux menüsü ve tüm Linux işlevleri (nvx.ps1 ile aynı kapsam)
+  device\willow-twrp.sh   tablet içinde TWRP'de çalışan yardımcı betik
+  README.md, kurulum.txt  bu rehber (İngilizce, Türkçe)
+  SHA256SUMS              yukarıdaki tüm dosyaların sağlama değerleri
+
+NOT: Betikler yalnızca kurulumu kolaylaştırmak için var; içindeki komutları inceleyebilirsin.
+
+Kontroller (menü -> Doğrulama): paket dosyaları SHA256SUMS ile birebir eşleşmeli (kurulum betiği de
+bunu kontrol eder). İndirilen zip/apk dosyalarında yalnızca arşivin açıldığına bakılır; resmî zip'ten
+çıkarılan dört firmware dosyası tek tek kontrol edilir. Video firmware'i (s5p-mfc.fw) firmware betiği
+tarafından linux-firmware'den (kernel.org, olmazsa GitLab yansısı) indirilir ve SHA-256 ile kontrol
+edilir. İndirme olmazsa betik adresi yazar: tarayıcıyla indirin, sorulunca dosyayı seçin (internet
+yoksa: Linux --mfc DOSYA, Windows -Mfc DOSYA). Önceden çıkarılan dosyalar korunur; Adım 1'i tekrar çalıştırın.
+
+
+KURULANLAR
+----------
+  p5   ikinci U-Boot (açılış menüsü, açılış sayacı, "son sağlam" geri dönüş)
+  p6   TWRP 3.7 kurtarma
+  p8   çekirdek + ramdisk, ayrıca 64 MiB'de son sağlam kopya
+  p9   Android 10 Go sistemi
+  p10  kullanıcı verisi (silinir)
+
+boot0'daki stok önyükleyiciye dokunulmaz. Pil dolu, şarj aleti takılı olsun.
+TABLETTEKİ HER ŞEY SİLİNİR. Betikler bir kez onay sorar: yes, y, evet ya da e yaz (büyük/küçük harf
+fark etmez). --apply olmadan yalnızca ne yapacaklarını yazarlar.
+
+
+ADIMLAR
+-------
+EN KOLAYI: MENÜ. Paket klasöründeki nvx.cmd (Windows) ya da ./nvx.sh (Linux) çalıştır ve
+Kurulum -> Adım 1'den 4'e (ya da "Hepsini sırayla") git. Menüde Doğrulama, Test, İsteğe bağlı
+(Magisk, LiteGapps) ve Geri dönüş de var. Aynı adımlar elle:
+
+1. Yalnız Windows, bir kez: USB sürücüsü, aşağıdaki "Windows USB sürücüsü" bölümüne bak.
+2. Resmî zip'ten firmware. Dört satırın hepsi OK demeli:
+   - Linux:   ./nvx.sh firmware --zip <Yandan_sarjli_etab4.zip yolu> --out fw
+   - Windows: nvx.cmd firmware -Zip <Yandan_sarjli_etab4.zip yolu> -Out fw
+   - Bir kez doğrulanan firmware yeniden kullanılır: menüdeki Adım 1 önce fw klasörüne, paketin
+     yanındaki fw-ozel klasörüne ve her başarılı Adım 1'in sakladığı özel kopyaya bakar
+     (%LOCALAPPDATA%\nvx1\fw, Linux'ta ~/.local/share/nvx1/fw). Dört SHA-256 de tutarsa kullanılır.
+     Bu dosyaları yayınlama.
+3. Fastboot modu. Stok Android 4.2.2'de fastboot'a giren TUŞ YOLU YOKTUR
+   (Ses Kısma + Güç orada fastboot açmaz). USB ile girilir:
+   - Ayarlar → Tablet hakkında → "Derleme numarası"na 7 kez dokun; Ayarlar → Geliştirici
+     seçenekleri → USB hata ayıklama açık.
+   - USB'yi tak, tablette "USB hata ayıklamaya izin verilsin mi?" sorusunu onayla, sonra:
+       adb reboot fastboot
+     ("adb reboot bootloader" yalnızca Android'i yeniden başlatır.) Tablet ~3 sn'de fastboot'a geçer.
+   - "fastboot devices" tableti listelemeli (SMDKEXYNOS-).
+   - Yalnız nvx1 zaten kuruluysa: tablet kapalıyken Ses Kısma'yı basılı tut, Güç'e bas →
+     ikinci U-Boot'un BOOT MENU ekranı; ses tuşlarıyla "Fastboot"u seç, Güç ile onayla.
+     Ya da nvx1'in Android 10'unda: adb reboot bootloader.
+4. Kuru çalıştırma:  ./nvx.sh install --firmware fw
+   (Windows: nvx.cmd install --firmware fw)
+5. Kurulum: aynısı, sonuna --apply. Eski p5/p6/p8/p9 önce backup-<tarih>\ klasörüne
+   kaydedilir; onu sakla. Sonunda tablet Android'e açılır (yaklaşık 10 dakika).
+
+Stok fastboot Linux başlatamadığı için betik önce ikinci U-Boot'u RAM'den başlatır, o da TWRP'yi
+RAM'den başlatır; her şey TWRP'den yazılır ve geri okunup kontrol edilir. 9 adımın 7.'sinden önce
+hiçbir şey yazılmaz.
+
+
+ELLE KURULUM VE GERİ DÖNÜŞ (BETİKLER OLMADAN)
+----------------------------------------------
+Betikler yalnızca kurulumu kolaylaştırmak için var; içindeki komutları inceleyebilirsin.
+nvx.cmd / nvx.ps1 / nvx.sh çalışmazsa ya da adımları kendin yürütmek istersen çıkarılan
+E-Tab4-nvx1 klasöründen aşağıdaki komutları sırayla kullanabilirsin (eMMC tablette mmcblk0
+olarak görünürse komutlardaki mmcblk1 yerine mmcblk0 yaz).
+
+1) Fastboot moduna geçiş:
+   Stok Android 4.2.2'de (USB hata ayıklama açık):
+     adb reboot fastboot
+   Stok 4.2.2'de tuşlar fastboot açmaz. Yalnız nvx1 kuruluyken: Android 10'unda
+   adb reboot bootloader, ya da tablet kapalıyken Ses Kısma basılı + Güç → BOOT MENU →
+   "Fastboot". Doğrulama:
+     fastboot devices
+   Çıktıda SMDKEXYNOS- görünmeli.
+
+2) RAM'den BL02 ve TWRP başlatma (tablete hiçbir şey yazılmaz):
+     fastboot boot bl02-ram-nvx1.img
+   Birkaç saniye bekle ve ikinci U-Boot'u doğrula (Windows'ta SMDKEXYNOS-01 için WinUSB GUID
+   {F72FE0D4-CBCB-407D-8814-9ED673D0DD6B} ayarlı olmalı):
+     fastboot getvar nvj-version
+   Çıktıda "BL02" görünmeli. Ardından TWRP'yi RAM'den başlat:
+     fastboot boot twrp-3.7.0_9-nvx1.img
+   Yaklaşık 15-30 sn bekle ve doğrula:
+     adb get-state
+   TWRP USB'yi MTP+ADB'ye geçirip sıfırlayana kadar (~20 sn) büyük dosya çekme/atmadan önce bekle:
+     adb shell getprop sys.usb.state
+   Çıktı "recovery" ve "mtp,adb" olmalı.
+
+3) eMMC kontrolü, yedekleme ve bölüm yazma (adb / dd):
+   eMMC düğümünü doğrula (p5 başlangıcı 65600, boyutu 20416 sektör olmalı):
+     adb shell "cat /sys/block/mmcblk1/mmcblk1p5/start /sys/block/mmcblk1/mmcblk1p5/size"
+   Yazmadan önce mevcut bölümleri yedekle:
+     mkdir backup
+     adb pull /dev/block/mmcblk1p5 backup/p5.img
+     adb pull /dev/block/mmcblk1p6 backup/p6.img
+     adb pull /dev/block/mmcblk1p8 backup/p8.img
+     adb pull /dev/block/mmcblk1p9 backup/p9.img
+   /data (p10) bölümünü discard olmadan biçimlendir (önce hem /sdcard hem /data ayrılmalı;
+   TWRP'nin kendi Wipe'ı bu eMMC'de takılır) ve imajlar ile firmware'i (fw\brcm\* ve fw\s5p-mfc.fw) gönder:
+     adb shell "umount /sdcard 2>/dev/null; umount /data 2>/dev/null; mke2fs -t ext4 -E nodiscard -F /dev/block/mmcblk1p10"
+     adb shell "mount -t ext4 /dev/block/mmcblk1p10 /data && mkdir -p /data/stage/fw"
+     adb push twrp-3.7.0_9-nvx1.img /data/stage/twrp.img
+     adb push system-10go-nvx1.img  /data/stage/system.img
+     adb push boot-7.1.1-nvx1.img   /data/stage/boot.img
+     adb push bl02-v3-nvx1.img      /data/stage/bl02.img
+     adb push fw/brcm               /data/stage/fw/brcm
+     adb push fw/s5p-mfc.fw         /data/stage/fw/s5p-mfc.fw
+   Bölümleri sırayla yaz (önce TWRP p6, sonra system p9 + firmware, sonra boot p8+64 MiB ve p8,
+   en son BL02 p5):
+     adb shell "dd if=/data/stage/twrp.img of=/dev/block/mmcblk1p6 bs=1048576 && sync"
+     adb shell "dd if=/data/stage/system.img of=/dev/block/mmcblk1p9 bs=1048576 && sync"
+     adb shell "mkdir -p /tmp/p9 && mount -t ext4 -o rw /dev/block/mmcblk1p9 /tmp/p9 && mkdir -p /tmp/p9/system/vendor/firmware/brcm && cp /data/stage/fw/brcm/* /tmp/p9/system/vendor/firmware/brcm/ && cp /data/stage/fw/s5p-mfc.fw /tmp/p9/system/vendor/firmware/ && chmod 0755 /tmp/p9/system/vendor/firmware/brcm && chmod 0644 /tmp/p9/system/vendor/firmware/brcm/* /tmp/p9/system/vendor/firmware/s5p-mfc.fw && chcon u:object_r:vendor_file:s0 /tmp/p9/system/vendor/firmware/brcm /tmp/p9/system/vendor/firmware/brcm/* /tmp/p9/system/vendor/firmware/s5p-mfc.fw && sync && umount /tmp/p9"
+     adb shell "dd if=/data/stage/boot.img of=/dev/block/mmcblk1p8 bs=1048576 seek=64 && sync"
+     adb shell "dd if=/data/stage/boot.img of=/dev/block/mmcblk1p8 bs=1048576 && sync"
+     adb shell "dd if=/data/stage/bl02.img of=/dev/block/mmcblk1p5 bs=1048576 && sync"
+   Her yazım sonrası önbelleği boşaltıp SHA-256 geri okuma ile doğrula (ör. p5 için; p6, p8,
+   p8 skip=64 ve firmware kopyalanmadan önce p9 için aynı kontrolü yap):
+     adb shell "echo 3 > /proc/sys/vm/drop_caches; n=$(stat -c %s /data/stage/bl02.img); sha256sum /data/stage/bl02.img; dd if=/dev/block/mmcblk1p5 bs=1048576 2>/dev/null | head -c $n | sha256sum"
+   /data'yı discard olmadan tekrar temizle ve yeniden başlat:
+     adb shell "umount /sdcard 2>/dev/null; umount /data 2>/dev/null; mke2fs -t ext4 -E nodiscard -F /dev/block/mmcblk1p10"
+     adb shell reboot
+
+4) Elle yedekten veya stok Android 4.2.2'ye dönüş:
+   Önce 1. ve 2. adımla RAM'den BL02 ve TWRP'yi başlat.
+   - Yedekten dönüş (/tmp ~499 MB olduğu ve p9.img 700 MB tuttuğu için /data/nvx-restore
+     üzerinden gönder; sırayla p9, p8, p6, p5):
+       adb shell "mount -t ext4 /dev/block/mmcblk1p10 /data 2>/dev/null; mkdir -p /data/nvx-restore"
+       adb push backup/p9.img /data/nvx-restore/r.img && adb shell "dd if=/data/nvx-restore/r.img of=/dev/block/mmcblk1p9 bs=1048576 && sync && rm -f /data/nvx-restore/r.img"
+       adb push backup/p8.img /data/nvx-restore/r.img && adb shell "dd if=/data/nvx-restore/r.img of=/dev/block/mmcblk1p8 bs=1048576 && sync && rm -f /data/nvx-restore/r.img"
+       adb push backup/p6.img /data/nvx-restore/r.img && adb shell "dd if=/data/nvx-restore/r.img of=/dev/block/mmcblk1p6 bs=1048576 && sync && rm -f /data/nvx-restore/r.img"
+       adb push backup/p5.img /data/nvx-restore/r.img && adb shell "dd if=/data/nvx-restore/r.img of=/dev/block/mmcblk1p5 bs=1048576 && sync && rm -f /data/nvx-restore/r.img"
+       adb shell "rmdir /data/nvx-restore 2>/dev/null; reboot"
+   - Resmî stok OTA zip'ten (fatihVE_mehmet-ota-GMM04.UDC27-signed.zip) stok Android 4.2.2'ye dönüş:
+     İçindeki META-INF/com/google/android/updater-script dosyasından assert(...), format(...),
+     ifelse(...), unmount("/cache"), delete(...), run_program(...) ve secured_* satırları
+     çıkarılmış, bootlogo.bmp hedefi /dev/block/mmcblk1p7 yapılmış, "/system -> "/stock ve
+     mmcblk0 -> mmcblk1 değiştirilmiş, eski META-INF imza dosyaları silinmiş (yalnız
+     updater-script ve update-binary kalmış) bir stock.zip hazırla. Ardından TWRP'de:
+       adb shell "for m in /sdcard /data /cache /system /system_root /vendor; do umount $m 2>/dev/null; done"
+       adb shell "F='-t ext4 -b 4096 -I 256 -O has_journal,extent,huge_file,flex_bg,uninit_bg,dir_nlink,extra_isize,^metadata_csum,^64bit -E nodiscard,lazy_itable_init=1'; mke2fs -F -q $F -L system /dev/block/mmcblk1p9 && mke2fs -F -q $F -L cache /dev/block/mmcblk1p8 && mke2fs -F -q $F -L userdata /dev/block/mmcblk1p10"
+       adb push stock.zip /tmp/stock.zip
+       adb shell "rm -rf /tmp/sx && mkdir -p /tmp/sx && unzip -o -q /tmp/stock.zip META-INF/com/google/android/update-binary -d /tmp/sx && chmod 755 /tmp/sx/META-INF/com/google/android/update-binary && /tmp/sx/META-INF/com/google/android/update-binary 3 1 /tmp/stock.zip > /tmp/stock-install.log 2>&1"
+       adb shell "mkdir -p /tmp/s4 && mount -t ext4 -o ro /dev/block/mmcblk1p9 /tmp/s4 && grep '^ro.build.version.release=' /tmp/s4/build.prop && umount /tmp/s4"
+       adb shell "dd if=/dev/zero of=/dev/block/mmcblk1p2 bs=4096 count=256 && sync && rm -f /tmp/stock.zip"
+       adb shell reboot
+     ro.build.version.release satırı 4.2.2 dönmeli. İlk açılışta stok Android p6'daki TWRP'yi
+     stok kurtarmayla değiştirir.
+
+
+WINDOWS USB SÜRÜCÜSÜ (BİR KEZ)
+-----------------------------
+Tablet fastboot modundayken Aygıt Yöneticisi'nde "Android 1.0" (USB\VID_18D1&PID_0002) görünür.
+Stok fastboot ile ikinci U-Boot'un fastboot'u aynı kimliği kullanır; sürücü bir kez kurulur. Windows
+her seri numarası için ayrı kayıt tutar (stok "SMDKEXYNOS-", ikinci U-Boot "SMDKEXYNOS-01").
+1. Zadig: Options -> List All Devices -> "Android 1.0" -> WinUSB -> Install.
+2. Menü: Kurulum -> 6 "USB sürücü düzeltmesi" (yönetici izni ister). Windows'un bildiği bütün
+   "Android 1.0" kayıtlarına fastboot.exe'nin aradığı GUID'i yazar. Artık "fastboot devices" tableti
+   listelemeli. İkinci U-Boot yeni bir kayıt olarak gelip fastboot onu görmezse kurulum ve geri dönüş
+   betikleri bu düzeltmeyi kendiliğinden yeniden çalıştırır; menü de Adım 4'ten önce, yapılmamışsa
+   çalıştırır (yönetici izni sorulursa Evet deyin). Elle:
+     nvx.cmd usb-fix
+   Eski değerler %LOCALAPPDATA%\nvx1\usb-fix-backup.txt dosyasında; menüde Geri dönüş -> 3
+   (ya da nvx.cmd usb-fix -Undo) geri alır.
+
+
+UYARI: STOK ANDROID 4'TE "adb reboot recovery" KULLANMA
+-------------------------------------------------------
+Stok Android 4'te bu komut MISC'te stok kurtarmanın hiç silmediği bir istek bırakır: tablet her
+açılışta "Komut yok" ekranına döner (bu döngüden çıkmak UART konsolu ister). Stok kurtarmaya yalnızca
+tuşlarla gir: tablet kapalıyken logo görünene kadar Güç + Ses Açma.
+
+
+GERİ DÖNÜŞ
+----------
+- Önceki haline: menü -> Geri dönüş -> 1 (backup klasörünü seçersin), ya da
+    ./nvx.sh restore --from-backup backup-<date> --apply
+    (Windows: nvx.cmd restore --from-backup backup-<date> --apply)
+  Klasördeki p9/p8/p6/p5 geri yazılır, ardından /data silinip stok çekirdeğin bağlayabileceği
+  biçimde yeniden oluşturulur ve MISC temizlenir; uygulama verisi geri gelmez.
+- Stok Android 4.2.2'ye (/data silinir, yaklaşık 10 dakika): menü -> Geri dönüş -> 2, ya da
+    ./nvx.sh restore --stock-zip fatihVE_mehmet-ota-GMM04.UDC27-signed.zip --apply
+  (Windows: nvx.cmd restore --stock-zip ... --apply). Fastboot'ta ya da TWRP'de başla. Betik
+  TWRP'yi RAM'den başlatır, p9/p8/p10'u discard olmadan biçimlendirir (TWRP'nin kendi silmesi bu
+  eMMC'de takılır), resmî zip'i TWRP'den kurar ve MISC'i temizler. Stok kurtarma bunu yapamaz:
+  adb sideload'u yok. Stok Android ilk açılışında p6'daki TWRP'yi stok kurtarmayla değiştirir.
+
+
+GÜVENLİK: ADB AÇIK
+------------------
+Bu bir "user" derlemesi: root yok, SELinux zorunlu (enforcing). USB HATA AYIKLAMA (ADB) VARSAYILAN
+OLARAK AÇIK. Bir bilgisayar onu ancak biri tablette RSA isteminde "İzin ver"e dokunduktan sonra
+kullanabilir; ama bu izni alan (ya da tabletin kilidini açık bulan) herkes USB üzerinden uygulama
+kurabilir, paylaşılan depolamayı okuyabilir ve yedek alabilir. Tablet öğrencilerce kullanılıyorsa
+ya da paylaşılıyorsa kapat: Ayarlar -> Sistem -> Geliştirici seçenekleri -> USB hata ayıklama.
+Bu yazılımı kullanma sorumluluğu sana aittir.
+
+
+BİLİNEN SORUNLAR VE İPUÇLARI
+---------------------------
+- İndirdiğin bir APK'yi kurmak: Dosyalar uygulamasında onu "İndirilenler" görünümünden açma. Bazı
+  siteler dosyayı genel bir türle gönderir ve o görünüm "Dosya açılamıyor" der. Cihazın dahili
+  depolamasını aç, Download klasörüne git ve APK'ye orada dokun. Sorulunca Dosyalar için "bilinmeyen
+  uygulamaları yükle" iznini ver. F-Droid'de olan uygulamaları F-Droid'den kurmak daha kolay.
+- Dosyalar uygulamasında yeniden adlandırma (yatay): klavye açıkken ad kutusu sıkışır ve yazdığın
+  metin görünmez. Bu, kısa yatay ekranlarda Android 10 Dosyalar uygulamasının bir sorunu.
+- Sensörler: otomatik döndürme (ivmeölçer) ve uyarlanabilir parlaklık (ışık sensörü) çalışır.
+  Pusulanın (HSCDTD008) henüz sürücüsü yok. Işık sensörü koyu bir camın arkasında, bu yüzden
+  okumalar yaklaşık.
+
+
+İSTEĞE BAĞLI: ROOT (MAGISK) VE GOOGLE UYGULAMALARI (LITEGAPPS)
+--------------------------------------------------------------
+Bu projenin parçası değil. Tablet bu projenin Android'indeyken, USB hata ayıklamaya izin verilmişken:
+menü -> İsteğe bağlı (Magisk APK'sini ve LiteGapps zip'ini sorar), ya da elle:
+- Linux:   ./nvx.sh magisk Magisk-v31.1.apk --litegapps LiteGapps-core-....zip
+- Windows: nvx.cmd magisk Magisk-v31.1.apk --litegapps LiteGapps-core-....zip
+
+Betik Magisk uygulamasını kurar ve boot imajını Download klasörüne boot.img adıyla kopyalar. Tablette
+şunlara dokunursun: Magisk -> Install -> "Select and Patch a File" -> Download -> boot.img -> Let's go.
+Betik yamalı imajı alır, TWRP'den p8'e yazar (geri okuma kontrolüyle), yeniden başlatır ve LiteGapps'i
+Magisk modülü olarak kurar. Magisk 31 artık izin sormuyor: betik beklerken tablette Magisk -> Süper
+kullanıcı -> + -> "Kabuk" (Shell) iznini ver, betik kendiliğinden devam eder (en çok 5 dakika bekler). Yalnız root için
+--litegapps yazma. Yamalama Magisk uygulamasında yapılmak zorunda: Magisk, bunun gibi stok kurtarmalı
+cihazlarda uygulamasız yamalamayı desteklemiyor. Stok fastboot'ta asla "fastboot flash boot"
+kullanma: p5'e yazar.
+
+GOOGLE PLAY KAYDI (tablet Play sertifikalı değil, Google oturum açmayı engelleyebilir):
+1. LiteGapps kurulduktan ve tablet birkaç dakika internete bağlı kaldıktan sonra GSF kimliğini oku
+   (menü -> İsteğe bağlı -> 3 ya da):
+     adb shell "su -c 'strings /data/data/com.google.android.gsf/databases/gservices.db | grep android_id'"
+   (önce Magisk -> Süper kullanıcı -> + -> "Kabuk" izni). "android_id"nin hemen arkasındaki rakamlar kimliktir.
+2. https://www.google.com/android/uncertified adresini aç, aynı Google hesabıyla gir, rakamları yaz,
+   gönder. 10-30 dakika bekle, tableti yeniden başlat, sonra Play Store'da oturum aç.
+
+
+LİSANSLAR
+---------
+Çekirdek: GPL-2.0. Android: Apache-2.0 ve diğerleri. Firmware: Broadcom, senin tarafından çıkarılır,
+yeniden dağıtılmaz.

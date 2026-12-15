@@ -1,0 +1,11 @@
+# nvx R20: Linux 7.1.1 (MK08) names the eMMC mmcblk1. The kernel refuses every eMMC write
+# (CONFIG_MMC_BLOCK_EMMC_RESEARCH_RO), so ext4 volumes are mounted ro,noload: no journal replay.
+# p3 /factory intentionally not listed. p4 is the extended partition.
+/param      emmc  /dev/block/mmcblk1p1
+/misc       emmc  /dev/block/mmcblk1p2
+/boot       emmc  /dev/block/mmcblk1p5
+/recovery   emmc  /dev/block/mmcblk1p6
+/logo       emmc  /dev/block/mmcblk1p7
+/cache      ext4  /dev/block/mmcblk1p8   flags=fsflags=ro,noload
+/system     ext4  /dev/block/mmcblk1p9   flags=fsflags=ro,noload
+/data       ext4  /dev/block/mmcblk1p10  flags=fsflags=ro,noload

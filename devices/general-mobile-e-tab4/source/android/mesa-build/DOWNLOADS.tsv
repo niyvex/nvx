@@ -1,0 +1,4 @@
+name	version	source	sha256	bytes
+android-ndk-r27d-linux.zip	r27d (Pkg.Revision 27.3.13750724)	https://dl.google.com/android/repository/android-ndk-r27d-linux.zip	601246087a682d1944e1e16dd85bc6e49560fe8b6d61255be2829178c8ed15d9	663956036
+libdrm	2.4.134, commit 92e145ce	kaynaklar/_staging/MAINLINE-SOURCES/libdrm (local, earlier archive)	-	-
+mesa	27.0.0-devel, commit 4be9918e60b71d92e452272a8e183d3b795ea658	kaynaklar/_staging/MAINLINE-SOURCES/mesa (local, earlier archive)	-	-

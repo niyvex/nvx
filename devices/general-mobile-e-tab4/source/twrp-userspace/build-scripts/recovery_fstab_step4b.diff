@@ -1,0 +1,18 @@
+--- /dev/fd/55	2026-12-08 14:54:57.987432451 +0300
++++ /dev/fd/46	2026-12-08 14:54:57.987432451 +0300
+@@ -1,10 +1,8 @@
+-# Linux 7.1.1 names the eMMC mmcblk1 (DT alias). Writable recovery: the kernel has no eMMC write lock.
+-# p3 /factory intentionally not listed. p4 is the extended partition.
+-/param      emmc  /dev/block/mmcblk1p1
++# Linux 7.1.1 names the eMMC mmcblk1 (DT alias). Step 4B p8-guarded recovery:
++# - mmcblk1p8 is NOT mounted or wiped as cache (protects v2 boot.img).
++# - mmcblk1p8 is exposed only as emmc Boot (p8 v2) image target.
++# - p1/p3/p5/p6/p7/boot0/boot1 intentionally omitted so TWRP cannot flash or wipe them.
+ /misc       emmc  /dev/block/mmcblk1p2
+-/boot       emmc  /dev/block/mmcblk1p5
+-/recovery   emmc  /dev/block/mmcblk1p6
+-/logo       emmc  /dev/block/mmcblk1p7
+-/cache      ext4  /dev/block/mmcblk1p8
++/boot       emmc  /dev/block/mmcblk1p8  flags=display="Boot (p8 v2)";backup=1;flashimg=1
+ /system     ext4  /dev/block/mmcblk1p9
+ /data       ext4  /dev/block/mmcblk1p10

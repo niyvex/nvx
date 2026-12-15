@@ -1,0 +1,9 @@
+// Willow (A10 P2-R4): FCM entry for the board's Linux 7.1 kernel. Android 10 lists only 4.9/4.14/4.19,
+// so VINTF always reported "Vendor interface is incompatible". The requirement set is deliberately minimal.
+kernel_config {
+    name: "kernel_config_q_7.1",
+    srcs: [
+        "android-base.config",
+    ],
+    meta: "android-base-conditional.xml",
+}

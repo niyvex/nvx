@@ -1,0 +1,18 @@
+# PARLAKLIK: pwm-backlight sysfs node -> sysfs_leds (hal_light may write it)
+genfscon sysfs /devices/platform/backlight/backlight u:object_r:sysfs_leds:s0
+# nvx0.9.23: boot attempt counter (PMU INFORM7), cleared by init after boot_completed
+genfscon sysfs /devices/platform/soc/10020000.system-controller/10020000.system-controller:bootcount u:object_r:sysfs_power:s0
+# SEC-USER (enforcing draft)
+genfscon sysfs /devices/platform/exynos-drm u:object_r:sysfs_willow_gpu:s0
+genfscon sysfs /devices/platform/soc/13000000.gpu u:object_r:sysfs_willow_gpu:s0
+genfscon sysfs /devices/platform/soc/13890000.i2c/i2c-3/3-0036/power_supply u:object_r:sysfs_batteryinfo:s0
+genfscon sysfs /devices/platform/charger/power_supply u:object_r:sysfs_batteryinfo:s0
+genfscon sysfs /devices/platform/soc/13860000.i2c/i2c-0/0-0009/max77686-rtc/rtc u:object_r:sysfs_rtc:s0
+genfscon sysfs /devices/platform/i2c-gpio-cam u:object_r:sysfs_willow_v4l:s0
+genfscon sysfs /class/video4linux u:object_r:sysfs_willow_v4l:s0
+# nvx0.9.27: sensor IIO devices (accelerometer i2c-4, light i2c-7)
+genfscon sysfs /devices/platform/soc/138a0000.i2c u:object_r:sysfs_willow_iio:s0
+genfscon sysfs /devices/platform/soc/138d0000.i2c u:object_r:sysfs_willow_iio:s0
+# nvx0.9.28: the camera HAL follows /sys/class/video4linux links into the media
+# device's own sysfs tree to read subdev names (CSIS, FIMC.0); enforcing hid them
+genfscon sysfs /devices/platform/soc/soc:camera@11800000 u:object_r:sysfs_willow_v4l:s0

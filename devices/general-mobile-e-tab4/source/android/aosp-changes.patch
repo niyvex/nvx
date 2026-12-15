@@ -1,0 +1,1355 @@
+--- a/build/make/core/Makefile
++++ b/build/make/core/Makefile
+@@ -368,6 +368,10 @@
+   # Non-user builds should show detailed build information
+   BUILD_DISPLAY_ID := $(build_desc)
+ endif
++# Willow (A10 nvx): Settings "Build number" shows only the release tag when the builder sets it.
++ifneq ($(WILLOW_DISPLAY_ID),)
++  BUILD_DISPLAY_ID := $(WILLOW_DISPLAY_ID)
++endif
+ 
+ # Accepts a whitespace separated list of product locales such as
+ # (en_US en_AU en_GB...) and returns the first locale in the list with
+--- a/build/make/target/product/base_system.mk
++++ b/build/make/target/product/base_system.mk
+@@ -59,8 +59,6 @@
+     ContactsProvider \
+     content \
+     crash_dump \
+-    CtsShimPrebuilt \
+-    CtsShimPrivPrebuilt \
+     debuggerd\
+     device_config \
+     dmctl \
+@@ -69,7 +67,6 @@
+     dpm \
+     dumpstate \
+     dumpsys \
+-    DynamicSystemInstallationService \
+     e2fsck \
+     ExtServices \
+     ExtShared \
+@@ -231,7 +228,6 @@
+     screencap \
+     sdcard \
+     secdiscard \
+-    SecureElement \
+     selinux_policy_system \
+     sensorservice \
+     service \
+--- a/build/make/target/product/handheld_system.mk
++++ b/build/make/target/product/handheld_system.mk
+@@ -63,7 +63,6 @@
+     PrintSpooler \
+     ProxyHandler \
+     screenrecord \
+-    SecureElement \
+     SharedStorageBackup \
+     SimAppDialog \
+     Telecom \
+--- a/build/make/target/product/media_system.mk
++++ b/build/make/target/product/media_system.mk
+@@ -25,11 +25,9 @@
+     com.android.mediadrm.signer \
+     com.android.media.remotedisplay \
+     com.android.media.remotedisplay.xml \
+-    CompanionDeviceManager \
+     drmserver \
+     ethernet-service \
+     fsck.f2fs \
+-    HTMLViewer \
+     libfilterpack_imageproc \
+     libwebviewchromium_loader \
+     libwebviewchromium_plat_support \
+--- a/external/drm_hwcomposer/drmconnector.cpp
++++ b/external/drm_hwcomposer/drmconnector.cpp
+@@ -89,7 +89,9 @@
+ 
+ bool DrmConnector::internal() const {
+   return type_ == DRM_MODE_CONNECTOR_LVDS || type_ == DRM_MODE_CONNECTOR_eDP ||
+-         type_ == DRM_MODE_CONNECTOR_DSI || type_ == DRM_MODE_CONNECTOR_VIRTUAL;
++         type_ == DRM_MODE_CONNECTOR_DSI || type_ == DRM_MODE_CONNECTOR_VIRTUAL ||
++         /* nvx: Willow's FIMD drives its RGB panel through a DPI connector */
++         type_ == DRM_MODE_CONNECTOR_DPI;
+ }
+ 
+ bool DrmConnector::external() const {
+--- a/external/drm_hwcomposer/platformminigbm.cpp
++++ b/external/drm_hwcomposer/platformminigbm.cpp
+@@ -84,6 +84,11 @@
+   bo->height = gr_handle->height;
+   bo->hal_format = gr_handle->droid_format;
+   bo->format = gr_handle->format;
++  /* nvx QEMU: the virtio-gpu primary plane takes XRGB8888 only. The client
++   * target is the final, opaque composition, so ARGB8888 scans out as XRGB8888
++   * (same memory layout, alpha ignored). */
++  if (bo->format == DRM_FORMAT_ARGB8888)
++    bo->format = DRM_FORMAT_XRGB8888;
+   bo->usage = gr_handle->usage;
+   bo->pixel_stride = gr_handle->pixel_stride;
+   bo->pitches[0] = gr_handle->strides[0];
+@@ -100,6 +105,18 @@
+   return ret;
+ }
+ 
++/*
++ * nvx QEMU: virtio-gpu (2D) only accepts XRGB8888/ARGB8888 framebuffers
++ * (addfb returns -ENOENT otherwise). Send every other buffer to client
++ * composition instead of failing the whole frame.
++ */
++bool DrmMinigbmImporter::CanImportBuffer(buffer_handle_t handle) {
++  cros_gralloc_handle *gr_handle = (cros_gralloc_handle *)handle;
++  if (!gr_handle)
++    return false;
++  return gr_handle->format == DRM_FORMAT_XRGB8888;
++}
++
+ std::unique_ptr<Planner> Planner::CreateInstance(DrmDevice *) {
+   std::unique_ptr<Planner> planner(new Planner);
+   planner->AddStage<PlanStageGreedy>();
+--- a/external/drm_hwcomposer/platformminigbm.h
++++ b/external/drm_hwcomposer/platformminigbm.h
+@@ -33,6 +33,7 @@
+   int Init();
+ 
+   int ImportBuffer(buffer_handle_t handle, hwc_drm_bo_t *bo) override;
++  bool CanImportBuffer(buffer_handle_t handle) override;
+ 
+  private:
+   DrmDevice *drm_;
+--- a/external/drm_hwcomposer/resourcemanager.cpp
++++ b/external/drm_hwcomposer/resourcemanager.cpp
+@@ -22,6 +22,7 @@
+ #include <log/log.h>
+ #include <sstream>
+ #include <string>
++#include <unistd.h>
+ 
+ namespace android {
+ 
+@@ -32,17 +33,31 @@
+   char path_pattern[PROPERTY_VALUE_MAX];
+   // Could be a valid path or it can have at the end of it the wildcard %
+   // which means that it will try open all devices until an error is met.
+-  int path_len = property_get("hwc.drm.device", path_pattern, "/dev/dri/card0");
++  int path_len = property_get("vendor.hwc.drm.device", path_pattern, "/dev/dri/card0");
+   int ret = 0;
+   if (path_pattern[path_len - 1] != '%') {
+     ret = AddDrmDevice(std::string(path_pattern));
+   } else {
++    // nvx: on Willow the Lima (Mali-400) render-only device may own a
++    // lower card index than exynos-drm. Skip nodes that are not KMS devices
++    // instead of stopping at the first one; stop at the first missing node.
+     path_pattern[path_len - 1] = '\0';
+-    for (int idx = 0; !ret; ++idx) {
++    for (int idx = 0; idx < 16; ++idx) {
+       std::ostringstream path;
+       path << path_pattern << idx;
+-      ret = AddDrmDevice(path.str());
++      if (access(path.str().c_str(), F_OK))
++        break;
++      int dev_ret = AddDrmDevice(path.str());
++      if (dev_ret)
++        ALOGI("Skipping %s (not a usable KMS device, %d)", path.str().c_str(),
++              dev_ret);
++      else
++        ret = 0;
+     }
++    if (num_displays_)
++      ret = 0;
++    else
++      ret = -ENODEV;
+   }
+ 
+   if (!num_displays_) {
+--- a/external/minigbm/Android.bp
++++ b/external/minigbm/Android.bp
+@@ -105,6 +105,16 @@
+     ],
+ }
+ 
++// nvx (Willow, Exynos4412): exynos-drm allocates and scans out, Mali-400 (Lima)
++// renders through dma-buf import. Selected with ro.hardware.gralloc=minigbm_exynos.
++cc_library_shared {
++    name: "gralloc.minigbm_exynos",
++    defaults: ["gralloc.minigbm_defaults"],
++    cflags: ["-DDRV_EXYNOS"],
++    // exynos_drm.h lives in libdrm's exynos/ directory (not exported by libdrm)
++    include_dirs: ["external/libdrm/exynos"],
++}
++
+ cc_library_shared {
+     name: "libminigbm",
+     defaults: ["gralloc.minigbm_defaults"],
+--- a/external/minigbm/cros_gralloc/gralloc0/gralloc0.cc
++++ b/external/minigbm/cros_gralloc/gralloc0/gralloc0.cc
+@@ -4,6 +4,7 @@
+  * found in the LICENSE file.
+  */
+ 
++#include <string.h>
+ #include "../cros_gralloc_driver.h"
+ 
+ #include <cassert>
+@@ -30,9 +31,21 @@
+ 	GRALLOC_DRM_GET_FORMAT,
+ 	GRALLOC_DRM_GET_DIMENSIONS,
+ 	GRALLOC_DRM_GET_BACKING_STORE,
++	/* nvx: later CrOS op, required by Mesa >= 23 u_gralloc (CrOS API) */
++	GRALLOC_DRM_GET_BUFFER_INFO,
+ };
+ // clang-format on
+ 
++/* Layout shared with Mesa src/util/u_gralloc/u_gralloc_cros_api.c and upstream minigbm. */
++struct cros_gralloc0_buffer_info {
++	uint32_t drm_fourcc;
++	int num_fds;
++	int fds[4];
++	uint64_t modifier;
++	int offset[4];
++	int stride[4];
++};
++
+ static uint64_t gralloc0_convert_usage(int usage)
+ {
+ 	uint64_t use_flags = BO_USE_NONE;
+@@ -244,6 +257,7 @@
+ 	case GRALLOC_DRM_GET_FORMAT:
+ 	case GRALLOC_DRM_GET_DIMENSIONS:
+ 	case GRALLOC_DRM_GET_BACKING_STORE:
++	case GRALLOC_DRM_GET_BUFFER_INFO:
+ 		break;
+ 	default:
+ 		return -EINVAL;
+@@ -278,6 +292,23 @@
+ 		out_store = va_arg(args, uint64_t *);
+ 		ret = mod->driver->get_backing_store(handle, out_store);
+ 		break;
++	case GRALLOC_DRM_GET_BUFFER_INFO: {
++		auto info = va_arg(args, struct cros_gralloc0_buffer_info *);
++		memset(info, 0, sizeof(*info));
++		/* nvx0.9.8: YV12 is stored as minigbm's private '9997' code, which
++		 * Mesa does not know; the planes are a plain YVU420 layout. */
++		info->drm_fourcc = hnd->format == DRM_FORMAT_YVU420_ANDROID ?
++				   DRM_FORMAT_YVU420 : hnd->format;
++		info->num_fds = hnd->base.numFds;
++		info->modifier = (static_cast<uint64_t>(hnd->format_modifiers[0]) << 32) |
++				 hnd->format_modifiers[1];
++		for (int i = 0; i < hnd->base.numFds && i < 4; i++) {
++			info->fds[i] = hnd->fds[i];
++			info->offset[i] = hnd->offsets[i];
++			info->stride[i] = hnd->strides[i];
++		}
++		break;
++	}
+ 	default:
+ 		ret = -EINVAL;
+ 	}
+--- a/external/minigbm/drv.c
++++ b/external/minigbm/drv.c
+@@ -335,7 +335,16 @@
+ 	pthread_mutex_unlock(&drv->driver_lock);
+ 
+ 	if (total == 0) {
+-		assert(drv_mapping_destroy(bo) == 0);
++		/*
++		 * nvx QEMU: the call was inside assert() and vanished in NDEBUG builds,
++		 * so mappings of destroyed buffers stayed in drv->mappings keyed by GEM
++		 * handle. When a larger buffer later reused the handle, drv_bo_map() handed
++		 * back the old, smaller mapping and SwiftShader wrote past its end
++		 * (SEGV_ACCERR in hwui RenderThread).
++		 */
++		int unmap_ret = drv_mapping_destroy(bo);
++		assert(unmap_ret == 0);
++		(void)unmap_ret;
+ 		bo->drv->backend->bo_destroy(bo);
+ 	}
+ 
+--- a/external/minigbm/exynos.c
++++ b/external/minigbm/exynos.c
+@@ -11,6 +11,7 @@
+ #include <errno.h>
+ #include <stdio.h>
+ #include <string.h>
++#include <sys/mman.h>
+ #include <xf86drm.h>
+ #include <exynos_drm.h>
+ // clang-format on
+@@ -19,9 +20,34 @@
+ #include "helpers.h"
+ #include "util.h"
+ 
+-static const uint32_t render_target_formats[] = { DRM_FORMAT_ARGB8888, DRM_FORMAT_XRGB8888 };
++/* nvx: libdrm r47's exynos_drm.h predates GEM_MAP; same layout as the kernel uapi. */
++#ifndef DRM_IOCTL_EXYNOS_GEM_MAP
++struct drm_exynos_gem_map {
++	uint32_t handle;
++	uint32_t reserved;
++	uint64_t offset;
++};
++#define DRM_EXYNOS_GEM_MAP 0x01
++#define DRM_IOCTL_EXYNOS_GEM_MAP                                                                   \
++	DRM_IOWR(DRM_COMMAND_BASE + DRM_EXYNOS_GEM_MAP, struct drm_exynos_gem_map)
++#endif
++
++/*
++ * nvx: Android needs the RGBA family (ABGR/XBGR8888) and RGB565 on top of the
++ * Chrome OS set. FIMD scans out XRGB/ARGB8888 and RGB565 only; drm_hwcomposer
++ * sends other formats to client composition.
++ */
++static const uint32_t render_target_formats[] = { DRM_FORMAT_ARGB8888, DRM_FORMAT_XRGB8888,
++						  DRM_FORMAT_ABGR8888, DRM_FORMAT_XBGR8888,
++						  DRM_FORMAT_RGB565 };
+ 
+-static const uint32_t texture_source_formats[] = { DRM_FORMAT_NV12 };
++/*
++ * nvx0.9.7: software video decoders (OMX google.*) write YV12 (HAL 0x32315659) for the
++ * SurfaceView; without it createGraphicBuffer failed and video stayed black (run8).
++ */
++static const uint32_t texture_source_formats[] = { DRM_FORMAT_NV12, DRM_FORMAT_R8,
++						   DRM_FORMAT_BGR888, DRM_FORMAT_YVU420,
++						   DRM_FORMAT_YVU420_ANDROID };
+ 
+ static int exynos_init(struct driver *drv)
+ {
+@@ -38,6 +64,7 @@
+ 			    uint64_t use_flags)
+ {
+ 	size_t plane;
++	int single = 0;
+ 
+ 	if (format == DRM_FORMAT_NV12) {
+ 		uint32_t chroma_height;
+@@ -51,7 +78,21 @@
+ 		bo->sizes[1] = bo->strides[1] * chroma_height + 64;
+ 		bo->offsets[0] = bo->offsets[1] = 0;
+ 		bo->total_size = bo->sizes[0] + bo->sizes[1];
+-	} else if (format == DRM_FORMAT_XRGB8888 || format == DRM_FORMAT_ARGB8888) {
++	} else if (format == DRM_FORMAT_YVU420 || format == DRM_FORMAT_YVU420_ANDROID) {
++		/* nvx0.9.7: one GEM object, planes at offsets (Android YV12 layout from helpers). */
++		/* nvx0.9.9: Lima needs every plane offset 64-byte aligned on import.
++		 * Width aligned to 128 makes the chroma stride a multiple of 64, so all
++		 * three plane offsets are aligned for any height (run10: 480x854 failed). */
++		width = ALIGN(width, 128);
++		drv_bo_from_format(bo, drv_stride_from_format(format, width, 0), height, format);
++		single = 1;
++	} else if (drv_num_planes_from_format(format) == 1) {
++		/*
++		 * nvx: Lima (Mali-400) imports render targets only with the stride of a
++		 * 16-pixel aligned width, and renders in 16x16 tiles: align both.
++		 */
++		width = ALIGN(width, 16);
++		height = ALIGN(height, 16);
+ 		bo->strides[0] = drv_stride_from_format(format, width, 0);
+ 		bo->total_size = bo->sizes[0] = height * bo->strides[0];
+ 		bo->offsets[0] = 0;
+@@ -63,7 +104,11 @@
+ 
+ 	int ret;
+ 	for (plane = 0; plane < bo->num_planes; plane++) {
+-		size_t size = bo->sizes[plane];
++		size_t size = single ? bo->total_size : bo->sizes[plane];
++		if (single && plane > 0) {
++			bo->handles[plane].u32 = bo->handles[0].u32;
++			continue;
++		}
+ 		struct drm_exynos_gem_create gem_create;
+ 
+ 		memset(&gem_create, 0, sizeof(gem_create));
+@@ -96,17 +141,56 @@
+ }
+ 
+ /*
+- * Use dumb mapping with exynos even though a GEM buffer is created.
+- * libdrm does the same thing in exynos_drm.c
++ * nvx: minigbm opens a render node, where DRM_IOCTL_MODE_MAP_DUMB is not allowed.
++ * DRM_IOCTL_EXYNOS_GEM_MAP is render-allowed and returns the same fake mmap offset.
++ * Map read+write: nested gralloc locks reuse the first mapping whatever their flags.
+  */
++static void *exynos_bo_map(struct bo *bo, struct vma *vma, size_t plane, uint32_t map_flags)
++{
++	int ret;
++	size_t i;
++	struct drm_exynos_gem_map gem_map;
++
++	(void)map_flags;
++	memset(&gem_map, 0, sizeof(gem_map));
++	gem_map.handle = bo->handles[plane].u32;
++
++	ret = drmIoctl(bo->drv->fd, DRM_IOCTL_EXYNOS_GEM_MAP, &gem_map);
++	if (ret) {
++		drv_log("DRM_IOCTL_EXYNOS_GEM_MAP failed\n");
++		return MAP_FAILED;
++	}
++
++	for (i = 0; i < bo->num_planes; i++)
++		if (bo->handles[i].u32 == bo->handles[plane].u32)
++			vma->length += bo->sizes[i];
++
++	return mmap(0, vma->length, PROT_READ | PROT_WRITE, MAP_SHARED, bo->drv->fd,
++		    gem_map.offset);
++}
++
++static uint32_t exynos_resolve_format(uint32_t format, uint64_t use_flags)
++{
++	switch (format) {
++	case DRM_FORMAT_FLEX_IMPLEMENTATION_DEFINED:
++		return DRM_FORMAT_XBGR8888;
++	case DRM_FORMAT_FLEX_YCbCr_420_888:
++		/* nvx0.9.20: one GEM object (cros_gralloc refuses multi-buffer NV12,
++		 * run21 camera ImageReader); planar YV12 layout. */
++		return DRM_FORMAT_YVU420;
++	default:
++		return format;
++	}
++}
+ const struct backend backend_exynos = {
+ 	.name = "exynos",
+ 	.init = exynos_init,
+ 	.bo_create = exynos_bo_create,
+ 	.bo_destroy = drv_gem_bo_destroy,
+ 	.bo_import = drv_prime_bo_import,
+-	.bo_map = drv_dumb_bo_map,
++	.bo_map = exynos_bo_map,
+ 	.bo_unmap = drv_bo_munmap,
++	.resolve_format = exynos_resolve_format,
+ };
+ 
+ #endif
+--- a/external/minigbm/virtio_gpu.c
++++ b/external/minigbm/virtio_gpu.c
+@@ -209,10 +209,40 @@
+ static int virtio_gpu_bo_destroy(struct bo *bo)
+ {
+ 	struct virtio_gpu_priv *priv = (struct virtio_gpu_priv *)bo->drv->priv;
+-	if (priv->has_3d)
+-		return drv_gem_bo_destroy(bo);
+-	else
+-		return drv_dumb_bo_destroy(bo);
++	/* nvx QEMU: DRM_IOCTL_MODE_DESTROY_DUMB is not render-allowed; GEM_CLOSE
++	 * releases dumb objects as well. */
++	(void)priv;
++	return drv_gem_bo_destroy(bo);
++}
++
++/*
++ * nvx QEMU: minigbm opens a render node, where DRM_IOCTL_MODE_MAP_DUMB is not
++ * allowed (no DRM_RENDER_ALLOW). DRM_IOCTL_VIRTGPU_MAP is render-allowed and returns
++ * the same fake mmap offset for any virtio-gpu GEM object, dumb included.
++ * Always map read+write: cros_gralloc_buffer::lock() hands out the first mapping to
++ * nested locks whatever their flags, so a read-only first lock made a later
++ * SwiftShader render into the same buffer fault (SEGV_ACCERR).
++ */
++static void *virtio_dumb_bo_map_render(struct bo *bo, struct vma *vma, size_t plane,
++				       uint32_t map_flags)
++{
++	int ret;
++	struct drm_virtgpu_map gem_map;
++
++	(void)plane;
++	(void)map_flags;
++	memset(&gem_map, 0, sizeof(gem_map));
++	gem_map.handle = bo->handles[0].u32;
++
++	ret = drmIoctl(bo->drv->fd, DRM_IOCTL_VIRTGPU_MAP, &gem_map);
++	if (ret) {
++		drv_log("DRM_IOCTL_VIRTGPU_MAP failed with %s\n", strerror(errno));
++		return MAP_FAILED;
++	}
++
++	vma->length = bo->total_size;
++	return mmap(0, bo->total_size, PROT_READ | PROT_WRITE, MAP_SHARED, bo->drv->fd,
++		    gem_map.offset);
+ }
+ 
+ static void *virtio_gpu_bo_map(struct bo *bo, struct vma *vma, size_t plane, uint32_t map_flags)
+@@ -220,8 +250,7 @@
+ 	struct virtio_gpu_priv *priv = (struct virtio_gpu_priv *)bo->drv->priv;
+ 	if (priv->has_3d)
+ 		return virtio_virgl_bo_map(bo, vma, plane, map_flags);
+-	else
+-		return drv_dumb_bo_map(bo, vma, plane, map_flags);
++	return virtio_dumb_bo_map_render(bo, vma, plane, map_flags);
+ }
+ 
+ static int virtio_gpu_bo_invalidate(struct bo *bo, struct mapping *mapping)
+--- a/external/swiftshader/src/Reactor/LLVMReactor.cpp
++++ b/external/swiftshader/src/Reactor/LLVMReactor.cpp
+@@ -77,6 +77,20 @@
+ 	#define CreateCall3 CreateCall
+ 
+ 	#include <unordered_map>
++	#include <dlfcn.h>
++	#if defined(__ANDROID__)
++	#include <android/log.h>
++	#endif
++	#if defined(__arm__)
++	// nvx: ARMv7 run-time helpers that JIT code calls (no hw divide on
++	// Cortex-A9). Linked from compiler-rt builtins into this library.
++	extern "C" void __aeabi_idiv();
++	extern "C" void __aeabi_uidiv();
++	extern "C" void __aeabi_idivmod();
++	extern "C" void __aeabi_uidivmod();
++	extern "C" void __aeabi_ldivmod();
++	extern "C" void __aeabi_uldivmod();
++	#endif
+ #endif
+ 
+ #include <numeric>
+@@ -538,12 +552,26 @@
+ 			func_.emplace("floorf", reinterpret_cast<void*>(floorf));
+ 			func_.emplace("nearbyintf", reinterpret_cast<void*>(nearbyintf));
+ 			func_.emplace("truncf", reinterpret_cast<void*>(truncf));
++#if defined(__arm__)
++			func_.emplace("__aeabi_idiv", reinterpret_cast<void*>(__aeabi_idiv));
++			func_.emplace("__aeabi_uidiv", reinterpret_cast<void*>(__aeabi_uidiv));
++			func_.emplace("__aeabi_idivmod", reinterpret_cast<void*>(__aeabi_idivmod));
++			func_.emplace("__aeabi_uidivmod", reinterpret_cast<void*>(__aeabi_uidivmod));
++			func_.emplace("__aeabi_ldivmod", reinterpret_cast<void*>(__aeabi_ldivmod));
++			func_.emplace("__aeabi_uldivmod", reinterpret_cast<void*>(__aeabi_uldivmod));
++#endif
+ 		}
+ 
+ 		void *findSymbol(const std::string &name) const
+ 		{
+ 			FunctionMap::const_iterator it = func_.find(name);
+-			return (it != func_.end()) ? it->second : nullptr;
++			if (it != func_.end()) return it->second;
++			// nvx: fall back to the process (libc/libm: memcpy, memset, sinf, ...)
++			void *sym = dlsym(RTLD_DEFAULT, name.c_str());
++#if defined(__ANDROID__)
++			if (!sym) __android_log_print(ANDROID_LOG_ERROR, "swiftshader", "Reactor JIT: unresolved symbol %s", name.c_str());
++#endif
++			return sym;
+ 		}
+ 	};
+ 
+@@ -638,6 +666,10 @@
+ 			llvm::Expected<llvm::JITTargetAddress> expectAddr = symbol.getAddress();
+ 			if(!expectAddr)
+ 			{
++#if defined(__ANDROID__)
++				__android_log_print(ANDROID_LOG_ERROR, "swiftshader", "Reactor JIT: %s: %s",
++				                    name.c_str(), llvm::toString(expectAddr.takeError()).c_str());
++#endif
+ 				return nullptr;
+ 			}
+ 
+@@ -849,6 +881,11 @@
+ #else
+ 		// armv7-a requires compiler-rt routines; otherwise, compiled kernel
+ 		// might fail to link.
++		// nvx: Willow and QEMU are Cortex-A9/A15 class: v7-A + VFPv3 + NEON.
++		// Without these, march "arm" is a soft-float pre-v7 target.
++		mattrs.push_back("+armv7-a");
++		mattrs.push_back("+vfp3");
++		mattrs.push_back("+neon");
+ #endif
+ #endif
+ 
+--- a/frameworks/av/media/libstagefright/omx/SoftOMXPlugin.cpp
++++ b/frameworks/av/media/libstagefright/omx/SoftOMXPlugin.cpp
+@@ -34,6 +34,9 @@
+     const char *mRole;
+ 
+ } kComponents[] = {
++    // nvx0.9.14: Exynos4 MFC hardware decoder. ACodec gives byte-buffer output plus its
++    // software renderer only to "OMX.google." names (run15: -1010 with OMX.exynos).
++    { "OMX.google.mfc.h264.decoder", "mfch264dec", "video_decoder.avc" },
+     // two choices for aac decoding.
+     // configurable in media/libstagefright/data/media_codecs_google_audio.xml
+     // default implementation
+--- a/frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/phone/LockIcon.java
++++ b/frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/phone/LockIcon.java
+@@ -238,7 +238,11 @@
+             if (iconRes != mIconRes) {
+                 mIconRes = iconRes;
+ 
+-                Drawable icon = mContext.getDrawable(iconRes);
++                // nvx0.9.25: mutate before start. ImageView's tint mutates the drawable after
++                // start(); the running UI-thread animator then targets the old vector tree,
++                // its targets are collected, and the AnimatorSet restarts/cancels the child
++                // every vsync forever (60 Hz wakeups, screen on and off).
++                Drawable icon = mContext.getDrawable(iconRes).mutate();
+                 final AnimatedVectorDrawable animation = icon instanceof AnimatedVectorDrawable
+                         ? (AnimatedVectorDrawable) icon
+                         : null;
+--- a/frameworks/native/services/surfaceflinger/CompositionEngine/src/RenderSurface.cpp
++++ b/frameworks/native/services/surfaceflinger/CompositionEngine/src/RenderSurface.cpp
+@@ -24,6 +24,7 @@
+ #include <compositionengine/RenderSurfaceCreationArgs.h>
+ #include <compositionengine/impl/DumpHelpers.h>
+ #include <compositionengine/impl/RenderSurface.h>
++#include <cutils/properties.h>
+ #include <log/log.h>
+ #include <renderengine/RenderEngine.h>
+ #include <sync/sync.h>
+@@ -70,7 +71,13 @@
+ 
+     int status = native_window_api_connect(window, NATIVE_WINDOW_API_EGL);
+     ALOGE_IF(status != NO_ERROR, "Unable to connect BQ producer: %d", status);
+-    status = native_window_set_buffers_format(window, HAL_PIXEL_FORMAT_RGBA_8888);
++    // nvx: follow ro.surface_flinger.default_composition_pixel_format for the
++    // client target when it is BGRA_8888 (5); virtio-gpu 2D scans out XRGB/ARGB only.
++    // Unset or any other value keeps the stock RGBA_8888.
++    int fbFormat = property_get_int32("ro.surface_flinger.default_composition_pixel_format",
++                                      HAL_PIXEL_FORMAT_RGBA_8888);
++    if (fbFormat != HAL_PIXEL_FORMAT_BGRA_8888) fbFormat = HAL_PIXEL_FORMAT_RGBA_8888;
++    status = native_window_set_buffers_format(window, fbFormat);
+     ALOGE_IF(status != NO_ERROR, "Unable to set BQ format to RGBA888: %d", status);
+     status = native_window_set_usage(window, GRALLOC_USAGE_HW_RENDER);
+     ALOGE_IF(status != NO_ERROR, "Unable to set BQ usage bits for GPU rendering: %d", status);
+--- a/hardware/interfaces/compatibility_matrices/Android.bp
++++ b/hardware/interfaces/compatibility_matrices/Android.bp
+@@ -73,5 +73,6 @@
+         "kernel_config_q_4.9",
+         "kernel_config_q_4.14",
+         "kernel_config_q_4.19",
++        "kernel_config_q_7.1",
+     ]
+ }
+--- a/hardware/libhardware/modules/camera/3_4/Android.mk
++++ b/hardware/libhardware/modules/camera/3_4/Android.mk
+@@ -23,22 +23,23 @@
+ v4l2_shared_libs := \
+   libbase \
+   libchrome \
+-  libcamera_client \
+   libcamera_metadata \
+   libcutils \
+   libexif \
+   libhardware \
+   liblog \
+   libsync \
++  libjpeg \
+   libutils \
+ 
+ v4l2_static_libs := \
++  android.hardware.camera.common@1.0-helper \
+   libyuv_static \
+-  libjpeg_static_ndk \
+ 
+-v4l2_cflags := -fno-short-enums -Wall -Wextra -Werror -fvisibility=hidden -DHAVE_JPEG
+ 
+-v4l2_c_includes := $(call include-path-for, camera) \
++v4l2_cflags := -include time.h -fno-short-enums -Wall -Wextra -Werror -fvisibility=hidden -DHAVE_JPEG
++
++v4l2_c_includes := $(LOCAL_PATH)/nvx_shim $(call include-path-for, camera) \
+   external/libyuv/files/include \
+ 
+ v4l2_src_files := \
+@@ -89,6 +90,7 @@
+ include $(CLEAR_VARS)
+ LOCAL_MODULE := camera.v4l2
+ LOCAL_MODULE_RELATIVE_PATH := hw
++LOCAL_VENDOR_MODULE := true
+ LOCAL_CFLAGS += $(v4l2_cflags)
+ LOCAL_SHARED_LIBRARIES := $(v4l2_shared_libs)
+ LOCAL_STATIC_LIBRARIES := \
+--- a/hardware/libhardware/modules/camera/3_4/format_metadata_factory.cpp
++++ b/hardware/libhardware/modules/camera/3_4/format_metadata_factory.cpp
+@@ -83,6 +83,12 @@
+     hal_formats.insert(HAL_PIXEL_FORMAT_YCbCr_420_888);
+     unsupported_hal_formats.insert(HAL_PIXEL_FORMAT_YCbCr_420_888);
+   }
++  // nvx: API1 video recording asks for an RGBA_8888 stream (run21);
++  // ImageProcessor converts YU12 -> RGBA.
++  if (hal_formats.find(HAL_PIXEL_FORMAT_RGBA_8888) == hal_formats.end()) {
++    hal_formats.insert(HAL_PIXEL_FORMAT_RGBA_8888);
++    unsupported_hal_formats.insert(HAL_PIXEL_FORMAT_RGBA_8888);
++  }
+   if (hal_formats.find(HAL_PIXEL_FORMAT_BLOB) == hal_formats.end()) {
+     HAL_LOGW("JPEG (0x%x) not directly supported by device.",
+              HAL_PIXEL_FORMAT_BLOB);
+--- a/hardware/libhardware/modules/camera/3_4/metadata/metadata.cpp
++++ b/hardware/libhardware/modules/camera/3_4/metadata/metadata.cpp
+@@ -117,8 +117,10 @@
+     // Check that all components support the values requested of them.
+     bool valid_request = component->SupportsRequestValues(metadata);
+     if (!valid_request) {
+-      // Exit early if possible.
+-      return false;
++      // nvx: log and tolerate; the component keeps its previous value.
++      for (int32_t tag : component->ControlTags()) {
++        HAL_LOGE("nvx: unsupported request value, component tag 0x%x", tag);
++      }
+     }
+   }
+ 
+@@ -172,8 +174,7 @@
+   for (auto& component : components_) {
+     int res = component->SetRequestValues(metadata);
+     if (res) {
+-      HAL_LOGE("Failed to set all requested settings.");
+-      return res;
++      HAL_LOGE("nvx: SetRequestValues failed (%d), ignored", res);
+     }
+   }
+ 
+--- a/hardware/libhardware/modules/camera/3_4/v4l2_camera.cpp
++++ b/hardware/libhardware/modules/camera/3_4/v4l2_camera.cpp
+@@ -19,6 +19,7 @@
+ 
+ #include "v4l2_camera.h"
+ 
++#include <chrono>
+ #include <cstdlib>
+ #include <fcntl.h>
+ 
+@@ -291,6 +292,9 @@
+     }
+   } else {
+     HAL_LOGW("Device failed to dequeue buffer: %d", res);
++    // nvx: not streaming (reconfiguring); do not spin.
++    std::unique_lock<std::mutex> lock(in_flight_lock_);
++    buffers_in_flight_.wait_for(lock, std::chrono::milliseconds(50));
+   }
+   return true;
+ }
+@@ -328,29 +332,16 @@
+   uint32_t width = stream->width;
+   uint32_t height = stream->height;
+ 
+-  if (stream_config->num_streams > 1) {
+-    // TODO(b/29939583):  V4L2 doesn't actually support more than 1
+-    // stream at a time. If not all streams are the same format
+-    // and size, error. Note that this means the HAL is not spec-compliant.
+-    // Technically, this error should be thrown during validation, but
+-    // since it isn't a spec-valid error validation isn't set up to check it.
+-    for (uint32_t i = 1; i < stream_config->num_streams; ++i) {
+-      stream = stream_config->streams[i];
+-      if (stream->format != format || stream->width != width ||
+-          stream->height != height) {
+-        HAL_LOGE(
+-            "V4L2 only supports 1 stream configuration at a time "
+-            "(stream 0 is format %d, width %u, height %u, "
+-            "stream %d is format %d, width %u, height %u).",
+-            format,
+-            width,
+-            height,
+-            i,
+-            stream->format,
+-            stream->width,
+-            stream->height);
+-        return -EINVAL;
+-      }
++  // nvx: one V4L2 stream feeds every output. The device runs at the
++  // largest requested size; DequeueRequest converts/scales the frame into
++  // each output buffer (arc::CachedFrame scales). Camera2 asks for a
++  // preview and a YUV/JPEG stream at once.
++  for (uint32_t i = 1; i < stream_config->num_streams; ++i) {
++    stream = stream_config->streams[i];
++    if (stream->width * stream->height > width * height) {
++      width = stream->width;
++      height = stream->height;
++      format = stream->format;
+     }
+   }
+ 
+@@ -360,6 +351,16 @@
+     HAL_LOGE("Device failed to turn off stream for reconfiguration: %d.", res);
+     return -ENODEV;
+   }
++  // nvx: give back requests that were in flight, or the framework waits
++  // forever for their buffers (stream max_buffers 1, run21 video).
++  {
++    // in_flight_lock_ is already held (guard at the top of setupStreams).
++    // configureStreams holds mInFlightTrackerLock and the framework has
++    // drained or flushed these already: completeRequest here deadlocks
++    // (run22 photo->video switch). Just forget them.
++    device_->dropped_requests_.clear();
++    in_flight_buffer_count_ = 0;
++  }
+ 
+   StreamFormat stream_format(format, width, height);
+   uint32_t max_buffers = 0;
+--- a/hardware/libhardware/modules/camera/3_4/v4l2_camera_hal.cpp
++++ b/hardware/libhardware/modules/camera/3_4/v4l2_camera_hal.cpp
+@@ -51,6 +51,18 @@
+ // Default global camera hal.
+ static V4L2CameraHAL gCameraHAL;
+ 
++static bool HasSensorInput(int fd) {
++  v4l2_capability cap;
++  memset(&cap, 0, sizeof(cap));
++  if (TEMP_FAILURE_RETRY(ioctl(fd, VIDIOC_QUERYCAP, &cap)) ||
++      !(cap.device_caps & V4L2_CAP_VIDEO_CAPTURE_MPLANE) ||
++      (cap.device_caps & V4L2_CAP_VIDEO_OUTPUT_MPLANE))
++    return false;
++  v4l2_input in;
++  memset(&in, 0, sizeof(in));
++  return TEMP_FAILURE_RETRY(ioctl(fd, VIDIOC_ENUMINPUT, &in)) == 0 && in.name[0];
++}
++
+ V4L2CameraHAL::V4L2CameraHAL() : mCameras(), mCallbacks(NULL) {
+   HAL_LOG_ENTER();
+   // Adds all available V4L2 devices.
+@@ -91,8 +103,11 @@
+     if (TEMP_FAILURE_RETRY(ioctl(fd, VIDIOC_QUERYCAP, &cap)) != 0) {
+       HAL_LOGE(
+           "VIDIOC_QUERYCAP on %s fail: %s.", node.c_str(), strerror(errno));
+-    } else if (!(cap.capabilities & V4L2_CAP_VIDEO_CAPTURE)) {
+-      HAL_LOGE("%s is not a V4L2 video capture device.", node.c_str());
++    } else if (!(cap.capabilities & (V4L2_CAP_VIDEO_CAPTURE | V4L2_CAP_VIDEO_CAPTURE_MPLANE)) ||
++               ((cap.capabilities & V4L2_CAP_VIDEO_CAPTURE_MPLANE) && !HasSensorInput(fd))) {
++      // nvx: multi-planar nodes (Exynos FIMC) count only with a sensor
++      // behind them; m2m converters and codecs are skipped.
++      HAL_LOGV("%s is not a camera.", node.c_str());
+     } else {
+       // If the node is unique, add a camera for it.
+       bus = reinterpret_cast<char*>(cap.bus_info);
+--- a/hardware/libhardware/modules/camera/3_4/v4l2_metadata_factory.cpp
++++ b/hardware/libhardware/modules/camera/3_4/v4l2_metadata_factory.cpp
+@@ -332,7 +332,7 @@
+   // Always assume external-facing.
+   components.insert(
+       std::unique_ptr<PartialMetadataInterface>(new Property<uint8_t>(
+-          ANDROID_LENS_FACING, ANDROID_LENS_FACING_EXTERNAL)));
++          ANDROID_LENS_FACING, ANDROID_LENS_FACING_BACK)));
+   components.insert(
+       NoEffectMenuControl<float>(ANDROID_LENS_FOCAL_LENGTH,
+                                  ANDROID_LENS_INFO_AVAILABLE_FOCAL_LENGTHS,
+@@ -434,7 +434,7 @@
+   components.insert(NoEffectMenuControl<std::array<int32_t, 2>>(
+       ANDROID_JPEG_THUMBNAIL_SIZE,
+       ANDROID_JPEG_AVAILABLE_THUMBNAIL_SIZES,
+-      {{{0, 0}}}));
++      {{{0, 0}}, {{160, 90}}, {{320, 240}}}));  // nvx: apps ask 160x90+; no effect
+   // TODO(b/31022752): Get this from the device, not constant.
+   components.insert(std::unique_ptr<PartialMetadataInterface>(
+       new Property<int32_t>(ANDROID_JPEG_MAX_SIZE, kV4L2MaxJpegSize)));
+--- a/hardware/libhardware/modules/camera/3_4/v4l2_wrapper.cpp
++++ b/hardware/libhardware/modules/camera/3_4/v4l2_wrapper.cpp
+@@ -19,6 +19,9 @@
+ 
+ #include "v4l2_wrapper.h"
+ 
++#include <dirent.h>
++#include <linux/v4l2-subdev.h>
++
+ #include <algorithm>
+ #include <fcntl.h>
+ #include <limits>
+@@ -90,6 +93,14 @@
+   // by disabling cameras that get disconnected and checking newly connected
+   // cameras, so Connect() is never called on an unsupported camera)
+ 
++  v4l2_capability cap;
++  memset(&cap, 0, sizeof(cap));
++  if (IoctlLocked(VIDIOC_QUERYCAP, &cap) == 0) {
++    uint32_t caps = (cap.capabilities & V4L2_CAP_DEVICE_CAPS) ? cap.device_caps : cap.capabilities;
++    mplane_ = !(caps & V4L2_CAP_VIDEO_CAPTURE) && (caps & V4L2_CAP_VIDEO_CAPTURE_MPLANE);
++  }
++  HAL_LOGI("%s: %s buffers", device_path_.c_str(), mplane_ ? "multi-planar" : "single-planar");
++
+   supported_formats_ = GetSupportedFormats();
+   qualified_formats_ = StreamFormat::GetQualifiedFormats(supported_formats_);
+ 
+@@ -115,6 +126,7 @@
+   }
+ 
+   device_fd_.reset(-1);  // Includes close().
++  streaming_ = false;
+   format_.reset();
+   {
+     std::lock_guard<std::mutex> buffer_lock(buffer_queue_lock_);
+@@ -141,13 +153,15 @@
+     return -EINVAL;
+   }
+ 
+-  int32_t type = format_->type();
++  if (streaming_) return 0;  // nvx: called on every request
++  int32_t type = BufType();
+   if (IoctlLocked(VIDIOC_STREAMON, &type) < 0) {
+     HAL_LOGE("STREAMON fails (%d): %s", errno, strerror(errno));
+     return -ENODEV;
+   }
+ 
+-  HAL_LOGV("Stream turned on.");
++  streaming_ = true;
++  HAL_LOGI("nvx: stream on");
+   return 0;
+ }
+ 
+@@ -158,8 +172,10 @@
+     return 0;
+   }
+ 
+-  int32_t type = format_->type();
++  int32_t type = BufType();
+   int res = IoctlLocked(VIDIOC_STREAMOFF, &type);
++  streaming_ = false;
++  HAL_LOGI("nvx: stream off (%d)", res);
+   // Calling STREAMOFF releases all queued buffers back to the user.
+   // No buffers in flight.
+   if (res < 0) {
+@@ -168,6 +184,8 @@
+   }
+   std::lock_guard<std::mutex> lock(buffer_queue_lock_);
+   for (auto& buffer : buffers_) {
++    if (buffer.active && buffer.request)
++      dropped_requests_.push_back(buffer.request);
+     buffer.active = false;
+     buffer.request.reset();
+   }
+@@ -341,6 +359,12 @@
+ 
+ int V4L2Wrapper::GetFormats(std::set<uint32_t>* v4l2_formats) {
+   HAL_LOG_ENTER();
++  if (mplane_) {
++    // FIMC converts the sensor's packed YUV to any of its outputs; YUYV is
++    // the one this HAL can convert further (to YU12/NV21/JPEG).
++    v4l2_formats->insert(V4L2_PIX_FMT_YUYV);
++    return 0;
++  }
+ 
+   v4l2_fmtdesc format_query;
+   memset(&format_query, 0, sizeof(format_query));
+@@ -377,6 +401,13 @@
+ 
+ int V4L2Wrapper::GetFormatFrameSizes(uint32_t v4l2_format,
+                                      std::set<std::array<int32_t, 2>>* sizes) {
++  if (mplane_) {
++    // AS0260 runs a fixed 1280x720 mode; FIMC scales down.
++    sizes->insert({{{1280, 720}}});
++    sizes->insert({{{640, 480}}});
++    sizes->insert({{{320, 240}}});
++    return 0;
++  }
+   v4l2_frmsizeenum size_query;
+   memset(&size_query, 0, sizeof(size_query));
+   size_query.pixel_format = v4l2_format;
+@@ -452,6 +483,11 @@
+     const std::array<int32_t, 2>& size,
+     std::array<int64_t, 2>* duration_range) {
+   // Potentially called so many times logging entry is a bad idea.
++  if (mplane_) {
++    (*duration_range)[0] = 1000000000LL / 30;
++    (*duration_range)[1] = 1000000000LL / 15;
++    return 0;
++  }
+ 
+   v4l2_frmivalenum duration_query;
+   memset(&duration_query, 0, sizeof(duration_query));
+@@ -531,7 +567,26 @@
+ 
+   // TODO(b/29334616): When async, this will need to check if the stream
+   // is on, and if so, lock it off while setting format.
+-  if (IoctlLocked(VIDIOC_S_FMT, &new_format) < 0) {
++  if (mplane_) {
++    SetupExynosPipeline(1280, 720);
++    v4l2_format mp;
++    memset(&mp, 0, sizeof(mp));
++    mp.type = V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE;
++    mp.fmt.pix_mp.width = new_format.fmt.pix.width;
++    mp.fmt.pix_mp.height = new_format.fmt.pix.height;
++    mp.fmt.pix_mp.pixelformat = new_format.fmt.pix.pixelformat;
++    mp.fmt.pix_mp.num_planes = 1;
++    mp.fmt.pix_mp.field = V4L2_FIELD_NONE;
++    if (IoctlLocked(VIDIOC_S_FMT, &mp) < 0) {
++      HAL_LOGE("S_FMT (mplane) failed: %s", strerror(errno));
++      return -ENODEV;
++    }
++    new_format.fmt.pix.width = mp.fmt.pix_mp.width;
++    new_format.fmt.pix.height = mp.fmt.pix_mp.height;
++    new_format.fmt.pix.pixelformat = mp.fmt.pix_mp.pixelformat;
++    new_format.fmt.pix.bytesperline = mp.fmt.pix_mp.plane_fmt[0].bytesperline;
++    new_format.fmt.pix.sizeimage = mp.fmt.pix_mp.plane_fmt[0].sizeimage;
++  } else if (IoctlLocked(VIDIOC_S_FMT, &new_format) < 0) {
+     HAL_LOGE("S_FMT failed: %s", strerror(errno));
+     return -ENODEV;
+   }
+@@ -558,7 +613,7 @@
+ int V4L2Wrapper::RequestBuffers(uint32_t num_requested) {
+   v4l2_requestbuffers req_buffers;
+   memset(&req_buffers, 0, sizeof(req_buffers));
+-  req_buffers.type = format_->type();
++  req_buffers.type = BufType();
+   req_buffers.memory = V4L2_MEMORY_USERPTR;
+   req_buffers.count = num_requested;
+ 
+@@ -608,8 +663,15 @@
+   // Set up a v4l2 buffer struct.
+   v4l2_buffer device_buffer;
+   memset(&device_buffer, 0, sizeof(device_buffer));
+-  device_buffer.type = format_->type();
++  v4l2_plane planes[VIDEO_MAX_PLANES];
++  memset(planes, 0, sizeof(planes));
++  device_buffer.type = BufType();
+   device_buffer.index = index;
++  device_buffer.memory = V4L2_MEMORY_USERPTR;
++  if (mplane_) {
++    device_buffer.m.planes = planes;
++    device_buffer.length = 1;
++  }
+ 
+   // Use QUERYBUF to ensure our buffer/device is in good shape,
+   // and fill out remaining fields.
+@@ -627,7 +689,7 @@
+   {
+     std::lock_guard<std::mutex> guard(buffer_queue_lock_);
+     request_context = &buffers_[index];
+-    request_context->camera_buffer->SetDataSize(device_buffer.length);
++    request_context->camera_buffer->SetDataSize(mplane_ ? planes[0].length : device_buffer.length);
+     request_context->camera_buffer->Reset();
+     request_context->camera_buffer->SetFourcc(format_->v4l2_pixel_format());
+     request_context->camera_buffer->SetWidth(format_->width());
+@@ -635,7 +697,12 @@
+     request_context->request = request;
+     data = request_context->camera_buffer->GetData();
+   }
+-  device_buffer.m.userptr = reinterpret_cast<unsigned long>(data);
++  if (mplane_) {
++    planes[0].m.userptr = reinterpret_cast<unsigned long>(data);
++    planes[0].length = request_context->camera_buffer->GetBufferSize();
++  } else {
++    device_buffer.m.userptr = reinterpret_cast<unsigned long>(data);
++  }
+ 
+   // Pass the buffer to the camera.
+   if (IoctlLocked(VIDIOC_QBUF, &device_buffer) < 0) {
+@@ -660,8 +727,14 @@
+ 
+   v4l2_buffer buffer;
+   memset(&buffer, 0, sizeof(buffer));
+-  buffer.type = format_->type();
++  v4l2_plane planes[VIDEO_MAX_PLANES];
++  memset(planes, 0, sizeof(planes));
++  buffer.type = BufType();
+   buffer.memory = V4L2_MEMORY_USERPTR;
++  if (mplane_) {
++    buffer.m.planes = planes;
++    buffer.length = 1;
++  }
+   int res = IoctlLocked(VIDIOC_DQBUF, &buffer);
+   if (res) {
+     if (errno == EAGAIN) {
+@@ -677,43 +750,42 @@
+   std::lock_guard<std::mutex> guard(buffer_queue_lock_);
+   RequestContext* request_context = &buffers_[buffer.index];
+ 
+-  // Lock the camera stream buffer for painting.
+-  const camera3_stream_buffer_t* stream_buffer =
+-      &request_context->request->output_buffers[0];
+-  uint32_t fourcc =
+-      StreamFormat::HalToV4L2PixelFormat(stream_buffer->stream->format);
+-
+   if (request) {
+     *request = request_context->request;
+   }
+ 
+-  // Note that the device buffer length is passed to the output frame. If the
+-  // GrallocFrameBuffer does not have support for the transformation to
+-  // |fourcc|, it will assume that the amount of data to lock is based on
+-  // |buffer.length|, otherwise it will use the ImageProcessor::ConvertedSize.
+-  arc::GrallocFrameBuffer output_frame(
+-      *stream_buffer->buffer, stream_buffer->stream->width,
+-      stream_buffer->stream->height, fourcc, buffer.length,
+-      stream_buffer->stream->usage);
+-  res = output_frame.Map();
+-  if (res) {
+-    HAL_LOGE("Failed to map output frame.");
+-    request_context->request.reset();
+-    return -EINVAL;
+-  }
+-  if (request_context->camera_buffer->GetFourcc() == fourcc &&
+-      request_context->camera_buffer->GetWidth() ==
+-          stream_buffer->stream->width &&
+-      request_context->camera_buffer->GetHeight() ==
+-          stream_buffer->stream->height) {
+-    // If no format conversion needs to be applied, directly copy the data over.
+-    memcpy(output_frame.GetData(), request_context->camera_buffer->GetData(),
+-           request_context->camera_buffer->GetDataSize());
+-  } else {
+-    // Perform the format conversion.
+-    arc::CachedFrame cached_frame;
+-    cached_frame.SetSource(request_context->camera_buffer.get(), 0);
+-    cached_frame.Convert(request_context->request->settings, &output_frame);
++  // nvx: fill every output buffer of the request from the one V4L2 frame.
++  uint32_t frame_len = mplane_ ? planes[0].length : buffer.length;
++  for (auto& out : request_context->request->output_buffers) {
++    const camera3_stream_buffer_t* stream_buffer = &out;
++    uint32_t fourcc =
++        StreamFormat::HalToV4L2PixelFormat(stream_buffer->stream->format);
++    // nvx: gralloc (minigbm exynos) lays YCbCr_420_888 out as YV12.
++    if (stream_buffer->stream->format == HAL_PIXEL_FORMAT_YCbCr_420_888)
++      fourcc = V4L2_PIX_FMT_YVU420;
++    arc::GrallocFrameBuffer output_frame(
++        *stream_buffer->buffer, stream_buffer->stream->width,
++        stream_buffer->stream->height, fourcc, frame_len,
++        stream_buffer->stream->usage);
++    res = output_frame.Map();
++    if (res) {
++      HAL_LOGE("Failed to map output frame.");
++      request_context->request.reset();
++      request_context->active = false;
++      return -EINVAL;
++    }
++    if (request_context->camera_buffer->GetFourcc() == fourcc &&
++        request_context->camera_buffer->GetWidth() ==
++            stream_buffer->stream->width &&
++        request_context->camera_buffer->GetHeight() ==
++            stream_buffer->stream->height) {
++      memcpy(output_frame.GetData(), request_context->camera_buffer->GetData(),
++             request_context->camera_buffer->GetDataSize());
++    } else {
++      arc::CachedFrame cached_frame;
++      cached_frame.SetSource(request_context->camera_buffer.get(), 0);
++      cached_frame.Convert(request_context->request->settings, &output_frame);
++    }
+   }
+ 
+   request_context->request.reset();
+@@ -722,6 +794,51 @@
+   return 0;
+ }
+ 
++uint32_t V4L2Wrapper::BufType() const {
++  return mplane_ ? V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE : V4L2_BUF_TYPE_VIDEO_CAPTURE;
++}
++
++// Sets the CSIS and FIMC sink pads to the sensor's own format. The sensor
++// pad itself is fixed (AS0260: 1280x720 VYUY8_2X8).
++void V4L2Wrapper::SetupExynosPipeline(uint32_t width, uint32_t height) {
++  DIR* dir = opendir("/sys/class/video4linux");
++  if (!dir) return;
++  dirent* ent;
++  while ((ent = readdir(dir))) {
++    if (strncmp(ent->d_name, "v4l-subdev", 10)) continue;
++    std::string name_path = std::string("/sys/class/video4linux/") + ent->d_name + "/name";
++    char name[64] = {0};
++    int nf = open(name_path.c_str(), O_RDONLY);
++    if (nf < 0) continue;
++    ssize_t n = read(nf, name, sizeof(name) - 1);
++    close(nf);
++    if (n <= 0) continue;
++    if (strncmp(name, "s5p-mipi-csis", 13) && strncmp(name, "FIMC.0", 6)) continue;
++    std::string dev = std::string("/dev/") + ent->d_name;
++    int fd = open(dev.c_str(), O_RDWR);
++    if (fd < 0) { HAL_LOGE("open %s: %s", dev.c_str(), strerror(errno)); continue; }
++    v4l2_subdev_format f;
++    memset(&f, 0, sizeof(f));
++    f.which = V4L2_SUBDEV_FORMAT_ACTIVE;
++    f.pad = 0;
++    f.format.width = width;
++    f.format.height = height;
++    f.format.code = MEDIA_BUS_FMT_VYUY8_2X8;
++    f.format.field = V4L2_FIELD_NONE;
++    f.format.colorspace = V4L2_COLORSPACE_JPEG;
++    if (TEMP_FAILURE_RETRY(ioctl(fd, VIDIOC_SUBDEV_S_FMT, &f)))
++      HAL_LOGE("SUBDEV_S_FMT %s: %s", dev.c_str(), strerror(errno));
++    else
++      HAL_LOGI("pipeline: %s (%.*s) %ux%u", dev.c_str(), (int)strcspn(name, "\n"), name, width, height);
++    close(fd);
++  }
++  closedir(dir);
++  // nvx: AS0260 on this tablet arrives mirrored (run21); FIMC flips it.
++  v4l2_control ctrl = {V4L2_CID_HFLIP, 1};
++  if (TEMP_FAILURE_RETRY(ioctl(device_fd_.get(), VIDIOC_S_CTRL, &ctrl)))
++    HAL_LOGE("HFLIP: %s", strerror(errno));
++}
++
+ int V4L2Wrapper::GetInFlightBufferCount() {
+   int count = 0;
+   std::lock_guard<std::mutex> guard(buffer_queue_lock_);
+--- a/hardware/libhardware/modules/camera/3_4/v4l2_wrapper.h
++++ b/hardware/libhardware/modules/camera/3_4/v4l2_wrapper.h
+@@ -61,6 +61,8 @@
+   // Turn the stream on or off.
+   virtual int StreamOn();
+   virtual int StreamOff();
++  // nvx: requests whose buffers STREAMOFF dropped; the camera completes them.
++  std::vector<std::shared_ptr<default_camera_hal::CaptureRequest>> dropped_requests_;
+   // Manage controls.
+   virtual int QueryControl(uint32_t control_id, v4l2_query_ext_ctrl* result);
+   virtual int GetControl(uint32_t control_id, int32_t* value);
+@@ -103,6 +105,12 @@
+   int RequestBuffers(uint32_t num_buffers);
+ 
+   inline bool connected() { return device_fd_.get() >= 0; }
++  // nvx: Exynos FIMC capture is multi-planar and needs its media pipeline
++  // (CSIS and FIMC sink pads) set to the sensor format before S_FMT.
++  bool mplane_ = false;
++  bool streaming_ = false;  // nvx: STREAMON done (FIMC answers EBUSY to a second one)
++  uint32_t BufType() const;
++  void SetupExynosPipeline(uint32_t width, uint32_t height);
+ 
+   // Format management.
+   const arc::SupportedFormats GetSupportedFormats();
+--- a/packages/apps/Camera2/src/com/android/camera/one/v2/Camera2OneCameraManagerImpl.java
++++ b/packages/apps/Camera2/src/com/android/camera/one/v2/Camera2OneCameraManagerImpl.java
+@@ -145,7 +145,11 @@
+             id = findFirstBackCameraId();
+         }
+ 
+-        mCameraFacingCache.put(facing, id);
++        // nvx: the cache map rejects null; a tablet with only a back camera
++        // asks for the front one at start-up.
++        if (id != null) {
++            mCameraFacingCache.put(facing, id);
++        }
+         return id;
+     }
+ 
+--- a/packages/apps/DeskClock/Android.bp
++++ b/packages/apps/DeskClock/Android.bp
+@@ -2,6 +2,8 @@
+     name: "DeskClock",
+     resource_dirs: ["res"],
+     sdk_version: "current",
++    // run5: AOSP DeskClock has no notification channels; target 25 keeps its foreground notifications valid
++    target_sdk_version: "25",
+     overrides: ["AlarmClock"],
+     srcs: [
+         "src/**/*.java",
+--- a/packages/apps/DeskClock/AndroidManifest.xml
++++ b/packages/apps/DeskClock/AndroidManifest.xml
+@@ -22,10 +22,12 @@
+     <original-package android:name="com.android.alarmclock" />
+     <original-package android:name="com.android.deskclock" />
+ 
+-    <uses-sdk android:minSdkVersion="19" android:targetSdkVersion="28" />
++    <uses-sdk android:minSdkVersion="19" android:targetSdkVersion="25" />
+ 
+     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+     <uses-permission android:name="android.permission.WAKE_LOCK" />
++    <!-- run4: targetSdk 28 needs it for startForeground (AlarmService, TimerService) -->
++    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+     <uses-permission android:name="android.permission.VIBRATE" />
+     <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
+     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+--- a/packages/apps/Settings/src/com/android/settings/homepage/SettingsHomepageActivity.java
++++ b/packages/apps/Settings/src/com/android/settings/homepage/SettingsHomepageActivity.java
+@@ -44,8 +44,8 @@
+ 
+         setContentView(R.layout.settings_homepage_container);
+         final View root = findViewById(R.id.settings_homepage_container);
+-        root.setSystemUiVisibility(
+-                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
++        // run5: with a 3-button navigation bar the last item stayed under the bar; lay out above it
++        root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+ 
+         setHomepageContainerPaddingTop();
+ 
+--- a/packages/inputmethods/LatinIME/java/res/values/donottranslate.xml
++++ b/packages/inputmethods/LatinIME/java/res/values/donottranslate.xml
+@@ -73,6 +73,8 @@
+     <string name="subtype_generic_dvorak">%s (Dvorak)</string>
+     <string name="subtype_generic_colemak">%s (Colemak)</string>
+     <string name="subtype_generic_pcqwerty">%s (PC)</string>
++    <string name="subtype_generic_turkish_q">%s (Q)</string>
++    <string name="subtype_generic_turkish_f">%s (F)</string>
+ 
+     <!-- Description for Bulgarian (BDS) subtype. -->
+     <string name="subtype_bulgarian_bds">%s (BDS)</string>
+--- a/packages/inputmethods/LatinIME/java/res/xml/method.xml
++++ b/packages/inputmethods/LatinIME/java/res/xml/method.xml
+@@ -747,11 +747,19 @@
+             android:isAsciiCapable="true"
+     />
+     <subtype android:icon="@drawable/ic_ime_switcher_dark"
+-            android:label="@string/subtype_generic"
++            android:label="@string/subtype_generic_turkish_q"
+             android:subtypeId="0x4a3179de"
+             android:imeSubtypeLocale="tr"
+             android:imeSubtypeMode="keyboard"
+-            android:imeSubtypeExtraValue="AsciiCapable,SupportTouchPositionCorrection,EmojiCapable"
++            android:imeSubtypeExtraValue="KeyboardLayoutSet=turkish_q,AsciiCapable,EmojiCapable"
++            android:isAsciiCapable="true"
++    />
++    <subtype android:icon="@drawable/ic_ime_switcher_dark"
++            android:label="@string/subtype_generic_turkish_f"
++            android:subtypeId="0x4a3179df"
++            android:imeSubtypeLocale="tr"
++            android:imeSubtypeMode="keyboard"
++            android:imeSubtypeExtraValue="KeyboardLayoutSet=turkish_f,AsciiCapable,EmojiCapable"
+             android:isAsciiCapable="true"
+     />
+     <subtype android:icon="@drawable/ic_ime_switcher_dark"
+--- a/system/sepolicy/prebuilts/api/29.0/private/access_vectors
++++ b/system/sepolicy/prebuilts/api/29.0/private/access_vectors
+@@ -27,6 +27,12 @@
+ 	execute
+ 	quotaon
+ 	mounton
++# Kernel 5.3+ inotify/fanotify checks (backport of the Android 11 definition)
++	watch
++	watch_mount
++	watch_sb
++	watch_with_perm
++	watch_reads
+ }
+ 
+ 
+@@ -390,6 +396,7 @@
+ 	syslog_console
+ 	module_request
+ 	module_load
++	firmware_load
+ }
+ 
+ #
+--- a/system/sepolicy/prebuilts/api/29.0/public/global_macros
++++ b/system/sepolicy/prebuilts/api/29.0/public/global_macros
+@@ -22,7 +22,7 @@
+ # Common groupings of permissions.
+ #
+ define(`x_file_perms', `{ getattr execute execute_no_trans map }')
+-define(`r_file_perms', `{ getattr open read ioctl lock map }')
++define(`r_file_perms', `{ getattr open read ioctl lock map watch watch_reads }')
+ define(`w_file_perms', `{ open append write lock map }')
+ define(`rx_file_perms', `{ r_file_perms x_file_perms }')
+ define(`ra_file_perms', `{ r_file_perms append }')
+@@ -30,7 +30,7 @@
+ define(`rwx_file_perms', `{ rw_file_perms x_file_perms }')
+ define(`create_file_perms', `{ create rename setattr unlink rw_file_perms }')
+ 
+-define(`r_dir_perms', `{ open getattr read search ioctl lock }')
++define(`r_dir_perms', `{ open getattr read search ioctl lock watch watch_reads }')
+ define(`w_dir_perms', `{ open search write add_name remove_name lock }')
+ define(`ra_dir_perms', `{ r_dir_perms add_name write }')
+ define(`rw_dir_perms', `{ r_dir_perms w_dir_perms }')
+--- a/system/sepolicy/private/access_vectors
++++ b/system/sepolicy/private/access_vectors
+@@ -27,6 +27,12 @@
+ 	execute
+ 	quotaon
+ 	mounton
++# Kernel 5.3+ inotify/fanotify checks (backport of the Android 11 definition)
++	watch
++	watch_mount
++	watch_sb
++	watch_with_perm
++	watch_reads
+ }
+ 
+ 
+@@ -390,6 +396,7 @@
+ 	syslog_console
+ 	module_request
+ 	module_load
++	firmware_load
+ }
+ 
+ #
+--- a/system/sepolicy/public/global_macros
++++ b/system/sepolicy/public/global_macros
+@@ -22,7 +22,7 @@
+ # Common groupings of permissions.
+ #
+ define(`x_file_perms', `{ getattr execute execute_no_trans map }')
+-define(`r_file_perms', `{ getattr open read ioctl lock map }')
++define(`r_file_perms', `{ getattr open read ioctl lock map watch watch_reads }')
+ define(`w_file_perms', `{ open append write lock map }')
+ define(`rx_file_perms', `{ r_file_perms x_file_perms }')
+ define(`ra_file_perms', `{ r_file_perms append }')
+@@ -30,7 +30,7 @@
+ define(`rwx_file_perms', `{ rw_file_perms x_file_perms }')
+ define(`create_file_perms', `{ create rename setattr unlink rw_file_perms }')
+ 
+-define(`r_dir_perms', `{ open getattr read search ioctl lock }')
++define(`r_dir_perms', `{ open getattr read search ioctl lock watch watch_reads }')
+ define(`w_dir_perms', `{ open search write add_name remove_name lock }')
+ define(`ra_dir_perms', `{ r_dir_perms add_name write }')
+ define(`rw_dir_perms', `{ r_dir_perms w_dir_perms }')

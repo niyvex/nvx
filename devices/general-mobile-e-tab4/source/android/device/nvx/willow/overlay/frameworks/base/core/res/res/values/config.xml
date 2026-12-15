@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- run4: the tablet has no Home/Back keys; the framework default hides the navigation bar. -->
+<resources>
+    <bool name="config_showNavigationBar">true</bool>
+    <!-- nvx0.9.14: hotspot over the brcmfmac wlan0 -->
+    <string-array translatable="false" name="config_tether_wifi_regexs">
+        <item>"wlan\\d"</item>
+        <item>"softap\\d"</item>
+    </string-array>
+    <!-- nvx0.9.23: Doze (light + deep) and App Standby; Willow has no accelerometer -->
+    <bool name="config_enableAutoPowerModes">true</bool>
+    <bool name="config_autoPowerModeUseMotionSensor">false</bool>
+    <!-- nvx0.9.23: BCM4334 supports nl80211 sched_scan; stops the 2 s screen-off PNO retry loop -->
+    <bool translatable="false" name="config_wifi_background_scan_support">true</bool>
+    <!-- nvx0.9.27: ISL29023 light sensor -> automatic brightness -->
+    <bool name="config_automatic_brightness_available">true</bool>
+    <integer-array name="config_autoBrightnessLevels">
+        <item>5</item><item>20</item><item>60</item><item>150</item><item>400</item>
+        <item>1000</item><item>3000</item>
+    </integer-array>
+    <integer-array name="config_autoBrightnessLcdBacklightValues">
+        <item>20</item><item>35</item><item>60</item><item>90</item><item>130</item>
+        <item>180</item><item>230</item><item>255</item>
+    </integer-array>
+</resources>

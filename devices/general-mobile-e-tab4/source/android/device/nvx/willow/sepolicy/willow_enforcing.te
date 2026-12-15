@@ -1,0 +1,50 @@
+# SEC-USER: rules for enforcing mode, from tablet permissive logs. Draft, not on the tablet.
+type sysfs_willow_v4l, fs_type, sysfs_type;
+type sysfs_willow_gpu, fs_type, sysfs_type;
+
+# willow_setup arms brcmfmac and waits for /sys/class/net/wlan0
+allow willow_setup sysfs_net:dir r_dir_perms;
+allow willow_setup sysfs_net:lnk_file read;
+
+# drm_hwcomposer listens for DRM hotplug uevents; minigbm uses vndbinder
+allow hal_graphics_composer_default self:netlink_kobject_uevent_socket create_socket_perms_no_ioctl;
+vndbinder_use(hal_graphics_composer_default)
+get_prop(hal_graphics_composer_default, vendor_default_prop)
+allow hal_graphics_composer_default sysfs_willow_gpu:file r_file_perms;
+allow hal_graphics_composer_default sysfs_willow_gpu:dir r_dir_perms;
+
+# Camera path (AS0260 through FIMC V4L2, buffers from the DRM render node)
+vndbinder_use(hal_camera_default)
+allow hal_camera_default sysfs_willow_v4l:dir r_dir_perms;
+allow hal_camera_default sysfs_willow_v4l:file r_file_perms;
+allow hal_camera_default sysfs_willow_v4l:lnk_file read;
+allow hal_camera_default sysfs:dir search;
+allow hal_camera_default gpu_device:dir r_dir_perms;
+allow hal_camera_default gpu_device:chr_file rw_file_perms;
+allow hal_camera_default hal_graphics_mapper_hwservice:hwservice_manager find;
+allow { cameraserver mediaserver mediacodec } gpu_device:dir r_dir_perms;
+allow { cameraserver mediaserver mediacodec } gpu_device:chr_file rw_file_perms;
+
+# libdrm reads the DRM device uevent to find the node (apps, SurfaceFlinger, bootanim)
+allow { appdomain -isolated_app surfaceflinger bootanim system_server hal_graphics_allocator_default } sysfs_willow_gpu:file r_file_perms;
+allow { appdomain -isolated_app surfaceflinger bootanim system_server hal_graphics_allocator_default } sysfs_willow_gpu:dir r_dir_perms;
+
+# Kernel threads of the Wi-Fi driver change routes; netd probes for modules (none are used)
+allow kernel self:capability net_admin;
+dontaudit netd self:capability sys_module;
+
+# Kernel 7.1 has no schedtune: /dev/stune stays a tmpfs dir, so task moves fail silently
+dontaudit domain device:file { open write };
+
+# QEMU t1 (2026-12-10): gralloc/composer open /dev/dri/* through the directory
+allow { hal_graphics_allocator_default hal_graphics_composer_default } gpu_device:dir r_dir_perms;
+# QEMU t2 (user, enforcing): EGL/gralloc users walk /dev/dri and /dev/graphics
+allow { appdomain -isolated_app surfaceflinger bootanim system_server } { gpu_device graphics_device }:dir r_dir_perms;
+# nvx0.9.28: Mesa probes ~100 unset vendor.mesa.* properties in every GL process; the
+# reads are harmless but the audit flood hit the kernel rate limit and hid real denials
+dontaudit { appdomain surfaceflinger bootanim system_server hal_graphics_composer_default } vendor_default_prop:file read;
+# nvx0.9.30: Wi-Fi/Bluetooth/video firmware is no longer built into the kernel image.
+# The kernel's firmware loader (domain kernel) reads it from /vendor/firmware.
+allow kernel vendor_file:dir search;
+allow kernel vendor_file:file { read open getattr };
+allow kernel vendor_file:system firmware_load;

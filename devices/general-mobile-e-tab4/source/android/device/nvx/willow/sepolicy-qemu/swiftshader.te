@@ -1,0 +1,4 @@
+# QEMU ONLY (WILLOW_QEMU_POLICY=true): SwiftShader compiles shaders at run time.
+# Same rules as AOSP goldfish/cuttlefish. Not in tablet builds (Mesa Lima needs no JIT).
+allow surfaceflinger self:process execmem;
+allow bootanim self:process execmem;

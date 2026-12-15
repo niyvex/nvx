@@ -1,0 +1,7 @@
+# nvx0.9.27: sensors.mehmet reads IIO sysfs (accelerometer, light)
+type sysfs_willow_iio, fs_type, sysfs_type;
+allow hal_sensors_default sysfs:dir r_dir_perms;
+allow hal_sensors_default sysfs:lnk_file read;
+allow hal_sensors_default sysfs_willow_iio:dir r_dir_perms;
+allow hal_sensors_default sysfs_willow_iio:file r_file_perms;
+allow hal_sensors_default sysfs_willow_iio:lnk_file read;

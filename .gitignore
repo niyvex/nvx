@@ -1,0 +1,8 @@
+# binaries are GitHub release assets, not repository files
+devices/*/assets/
+*.img
+*.zip
+*.tar.xz
+fw/
+downloads/
+backup-*/

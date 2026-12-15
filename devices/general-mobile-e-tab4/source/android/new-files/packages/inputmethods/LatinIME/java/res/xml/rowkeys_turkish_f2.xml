@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2026. Licensed under the Apache License, Version 2.0. Turkish Q/F layouts (A10 P2-R8). -->
+<merge xmlns:latin="http://schemas.android.com/apk/res/com.android.inputmethod.latin">
+    <Key latin:keySpec="u" />
+    <Key latin:keySpec="i" />
+    <Key latin:keySpec="e" />
+    <Key latin:keySpec="a" />
+    <Key latin:keySpec="ü" />
+    <Key latin:keySpec="t" />
+    <Key latin:keySpec="k" />
+    <Key latin:keySpec="m" />
+    <Key latin:keySpec="l" />
+    <Key latin:keySpec="y" />
+    <Key latin:keySpec="ş" />
+    <Key latin:keySpec="x" />
+</merge>

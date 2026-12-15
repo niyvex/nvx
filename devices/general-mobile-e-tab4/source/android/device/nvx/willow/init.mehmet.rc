@@ -1,0 +1,98 @@
+# Willow board init (C5).
+# Kernel candidate fc38fcca; needs androidboot.hardware=mehmet on the kernel
+# command line (proposed separately).
+import /vendor/etc/init/hw/init.willow.common.rc
+
+on early-init
+    # Graphics: Mesa 27 Lima (Mali-400) GLES, minigbm exynos-drm gralloc,
+    # drm_hwcomposer on the exynos-drm (FIMD + LVDS panel) KMS node.
+    setprop ro.hardware.egl mesa
+    setprop ro.hardware.gralloc minigbm_exynos
+    setprop ro.hardware.hwcomposer drm_minigbm
+    # Lima and exynos-drm both own a /dev/dri/cardN; the order is probe-dependent
+    # (UNKNOWN until the board boots). Patch 0005 skips non-KMS nodes.
+    setprop vendor.hwc.drm.device /dev/dri/card%
+
+on init
+    # SEC-USER: sys.usb.controller, wifi.*, ro.surface_flinger.* are build props now (vendor_init may not set them)
+
+# USB: ConfigFS + FunctionFS gadget (same IDs as MK03/R20: 18d1:4ee7). Q's
+# init.usb.configfs.rc then links ffs.adb into b.1 and binds sys.usb.controller.
+on fs
+    mkdir /config/usb_gadget/g1 0770 shell shell
+    write /config/usb_gadget/g1/idVendor 0x18D1
+    write /config/usb_gadget/g1/idProduct 0x4EE7
+    write /config/usb_gadget/g1/bcdUSB 0x0200
+    mkdir /config/usb_gadget/g1/strings/0x409 0770 shell shell
+    # Stock behaviour: the USB/ADB serial is the boot loader's serial number (ro.serialno).
+    # Fallback when the kernel command line does not pass androidboot.serialno: stock model name.
+    write /config/usb_gadget/g1/strings/0x409/serialnumber e-tab4
+    write /config/usb_gadget/g1/strings/0x409/manufacturer "GENERAL MOBILE"
+    write /config/usb_gadget/g1/strings/0x409/product "e-tab4"
+    mkdir /config/usb_gadget/g1/functions/ffs.adb
+    mkdir /config/usb_gadget/g1/configs/b.1 0770 shell shell
+    mkdir /config/usb_gadget/g1/configs/b.1/strings/0x409 0770 shell shell
+    write /config/usb_gadget/g1/configs/b.1/MaxPower 500
+    # Mainline registers functionfs only once a function instance exists (R20 finding)
+    mkdir /dev/usb-ffs 0775 shell shell
+    mkdir /dev/usb-ffs/adb 0770 shell shell
+    mount functionfs adb /dev/usb-ffs/adb uid=2000,gid=2000
+
+# /init.usb.rc sets sys.usb.configfs 0 on boot; this file is imported later, so 1 wins.
+on boot
+    setprop sys.usb.configfs 1
+    # PARLAKLIK: light HAL (user system) writes the pwm-backlight level
+    chown system system /sys/class/backlight/backlight/brightness
+    chmod 0664 /sys/class/backlight/backlight/brightness
+    # nvx0.9.14: 1.1-1.4 GHz exist in the OPP table; stay at 1 GHz until the test raises it
+    write /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq 1400000
+
+on post-fs-data
+    mkdir /data/vendor/wifi 0771 wifi wifi
+    mkdir /data/vendor/wifi/wpa 0770 wifi wifi
+    mkdir /data/vendor/wifi/wpa/sockets 0770 wifi wifi
+
+on boot
+    # MK08: the CEN pin does not stop charging on this unit; Android has no
+    # charge-control setting, and the sysfs knob stays read-only (ueventd.rc).
+    # brcmfmac waits for willow_start (MK07-V5); then SDIO function 2 is bound.
+    start willow_wifi_arm
+
+on post-fs
+    start willow_bt_arm
+
+service willow_bt_arm /vendor/bin/init.willow.bt.sh
+    class core
+    user root
+    group root
+    oneshot
+    disabled
+
+service willow_wifi_arm /vendor/bin/init.willow.wifi.sh
+    class core
+    user root
+    group root
+    oneshot
+    disabled
+
+service wpa_supplicant /vendor/bin/hw/wpa_supplicant \
+        -O/data/vendor/wifi/wpa/sockets -puse_p2p_group_interface=1 \
+        -g@android:wpa_wlan0
+    interface android.hardware.wifi.supplicant@1.0::ISupplicant default
+    interface android.hardware.wifi.supplicant@1.1::ISupplicant default
+    interface android.hardware.wifi.supplicant@1.2::ISupplicant default
+    socket wpa_wlan0 dgram 660 wifi wifi
+    class main
+    disabled
+    oneshot
+
+# nvx0.9.23: the boot loader counts boot attempts in PMU INFORM7 and falls back
+# to the last good image after 3; Android clears the count once it is up.
+on property:sys.boot_completed=1
+    write /sys/devices/platform/soc/10020000.system-controller/10020000.system-controller:bootcount/bootcount 0
+    # nvx0.9.25: a held Volume Down at boot must not start safe mode (it makes
+    # Magisk disable every module for good). Android checks this setting first.
+    exec_background - system system -- /system/bin/settings put global safe_boot_disallowed 1
+
+on property:ro.serialno=*
+    write /config/usb_gadget/g1/strings/0x409/serialnumber ${ro.serialno}

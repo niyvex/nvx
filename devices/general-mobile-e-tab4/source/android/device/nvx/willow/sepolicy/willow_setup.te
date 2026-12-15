@@ -1,0 +1,11 @@
+# nvx Willow one-shot board setup (Wi-Fi arming). The first board phase runs
+# with androidboot.selinux=permissive; this domain only gives init a transition.
+type willow_setup, domain;
+type willow_setup_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(willow_setup)
+allow willow_setup vendor_shell_exec:file rx_file_perms;
+allow willow_setup vendor_toolbox_exec:file rx_file_perms;
+allow willow_setup sysfs:file w_file_perms;
+allow willow_setup sysfs:dir r_dir_perms;
+# SEC-USER: "permissive willow_setup" removed (user builds reject permissive domains)
+allow willow_setup kmsg_device:chr_file w_file_perms;

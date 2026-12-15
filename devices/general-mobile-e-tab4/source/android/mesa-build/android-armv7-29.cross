@@ -1,0 +1,20 @@
+[constants]
+tc = '$TOP/build/A10-C5/android-ndk-r27d/toolchains/llvm/prebuilt/linux-x86_64/bin'
+
+[binaries]
+ar = tc / 'llvm-ar'
+c = [tc / 'armv7a-linux-androideabi29-clang', '-mfpu=neon', '-mfloat-abi=softfp', '-mcpu=cortex-a9']
+cpp = [tc / 'armv7a-linux-androideabi29-clang++', '-mfpu=neon', '-mfloat-abi=softfp', '-mcpu=cortex-a9', '-fno-exceptions', '-fno-unwind-tables', '-fno-asynchronous-unwind-tables', '--start-no-unused-arguments', '-static-libstdc++', '--end-no-unused-arguments']
+c_ld = 'lld'
+cpp_ld = 'lld'
+strip = tc / 'llvm-strip'
+pkg-config = '/usr/bin/pkg-config'
+
+[properties]
+pkg_config_libdir = '$TOP/build/A10-C5/prefix/lib/pkgconfig'
+
+[host_machine]
+system = 'android'
+cpu_family = 'arm'
+cpu = 'armv7'
+endian = 'little'

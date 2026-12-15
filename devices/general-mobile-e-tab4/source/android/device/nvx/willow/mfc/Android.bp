@@ -1,0 +1,19 @@
+// Loaded from /vendor/lib by SoftOMXPlugin inside the media.omx service.
+cc_library_shared {
+    name: "libstagefright_soft_mfch264dec",
+    vendor: true,
+    srcs: ["SoftMfcH264.cpp"],
+    cflags: ["-Wall", "-Werror"],
+    header_libs: ["media_plugin_headers"],
+    shared_libs: [
+        "libstagefright_softomx",
+        "libstagefright_foundation",
+        "libutils",
+        "liblog",
+    ],
+    sanitize: {
+        misc_undefined: ["signed-integer-overflow"],
+        cfi: true,
+    },
+    compile_multilib: "32",
+}

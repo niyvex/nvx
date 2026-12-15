@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- run4: without /vendor/etc/media_codecs.xml the codec list was empty and WebView apps crashed
+     (libmedia_jni MediaCodecList, SIGSEGV). Software codecs only; the Codec2 ones come from the swcodec APEX. -->
+<MediaCodecs>
+    <!-- nvx0.9.14: H.264 on the Exynos4 MFC (output through the FIMC). The name starts with
+         "OMX.google." so ACodec uses byte buffers and its software renderer (run15); such names get
+         rank 0x210 by default, so rank 1 puts it ahead of c2.android.avc (0x200). -->
+    <Decoders>
+        <MediaCodec name="OMX.google.mfc.h264.decoder" type="video/avc" rank="1">
+            <Limit name="size" min="64x64" max="1920x1088" />
+            <Limit name="alignment" value="2x2" />
+            <Limit name="block-size" value="16x16" />
+            <Limit name="blocks-per-second" min="1" max="244800" />
+            <Limit name="bitrate" range="1-20000000" />
+            <Limit name="concurrent-instances" max="1" />
+        </MediaCodec>
+    </Decoders>
+    <Include href="media_codecs_google_audio.xml" />
+    <Include href="media_codecs_google_telephony.xml" />
+    <Include href="media_codecs_google_video.xml" />
+</MediaCodecs>

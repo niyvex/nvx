@@ -1,0 +1,9 @@
+/dev/block/zram0          0660   root       system
+/dev/dri/*                0666   system     graphics
+/dev/video*               0660   system     camera
+# Bluetooth BCM4334 is attached by hci_uart serdev (hci0); btlinux uses the HCI user channel.
+/dev/rfkill               0660   bluetooth  bluetooth
+# MK08: software charge control does not work on this unit (CEN FAIL); keep the knob read-only.
+/sys/devices/platform/charger   charge_mode   0444   root   root
+/dev/v4l-subdev*          0660   system     camera
+/dev/media*               0660   system     camera

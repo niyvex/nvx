@@ -1,0 +1,32 @@
+--- a/system/core/libpixelflinger/codeflinger/CodeCache.cpp
++++ b/system/core/libpixelflinger/codeflinger/CodeCache.cpp
+@@ -23,7 +23,7 @@
+ #include <sys/mman.h>
+ #include <unistd.h>
+ 
+-#include <cutils/ashmem.h>
++#include <string.h>
+ #include <log/log.h>
+ 
+ #include "CodeCache.h"
+@@ -79,18 +79,13 @@
+ static mspace getMspace()
+ {
+     if (gExecutableStore == NULL) {
+-        int fd = ashmem_create_region("CodeFlinger code cache",
+-                                      kMaxCodeCacheCapacity);
+-        LOG_ALWAYS_FATAL_IF(fd < 0,
+-                            "Creating code cache, ashmem_create_region "
+-                            "failed with error '%s'", strerror(errno));
++        // R20: Linux 7.1.1 has no ashmem. The region was a private mapping, so anonymous memory is equivalent.
+         gExecutableStore = mmap(NULL, kMaxCodeCacheCapacity,
+                                 PROT_READ | PROT_WRITE | PROT_EXEC,
+-                                MAP_PRIVATE, fd, 0);
++                                MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+         LOG_ALWAYS_FATAL_IF(gExecutableStore == MAP_FAILED,
+                             "Creating code cache, mmap failed with error "
+                             "'%s'", strerror(errno));
+-        close(fd);
+         gMspace = create_mspace_with_base(gExecutableStore, kMaxCodeCacheCapacity,
+                                           /*locked=*/ false);
+         mspace_set_footprint_limit(gMspace, kMaxCodeCacheCapacity);

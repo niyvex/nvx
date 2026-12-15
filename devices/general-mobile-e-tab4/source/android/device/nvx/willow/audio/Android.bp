@@ -1,0 +1,11 @@
+// Primary audio HAL for the Willow WM8985 card (ALSA card 0, device 0).
+// Source: device/generic/goldfish/audio/audio_hw.c (r47), changes marked nvx.
+cc_library_shared {
+    name: "audio.primary.mehmet",
+    vendor: true,
+    relative_install_path: "hw",
+    srcs: ["audio_hw.c"],
+    shared_libs: ["libcutils", "liblog", "libdl", "libtinyalsa"],
+    header_libs: ["libhardware_headers"],
+    cflags: ["-Wno-unused-parameter", "-Wno-unused-variable", "-Wno-unused-function"],
+}

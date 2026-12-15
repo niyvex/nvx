@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2026. Licensed under the Apache License, Version 2.0. Turkish Q/F layouts (A10 P2-R8). -->
+<merge xmlns:latin="http://schemas.android.com/apk/res/com.android.inputmethod.latin">
+    <include latin:keyboardLayout="@xml/key_styles_common" />
+    <Row latin:keyWidth="8.333%p">
+        <include latin:keyboardLayout="@xml/rowkeys_turkish_q1" />
+    </Row>
+    <Row latin:keyWidth="9.091%p">
+        <include latin:keyboardLayout="@xml/rowkeys_turkish_q2" />
+    </Row>
+    <Row latin:keyWidth="8.333%p">
+        <Key latin:keyStyle="shiftKeyStyle" latin:keyWidth="12.5%p" latin:visualInsetsRight="1%p" />
+        <include latin:keyboardLayout="@xml/rowkeys_turkish_q3" />
+        <Key latin:keyStyle="deleteKeyStyle" latin:keyWidth="fillRight" latin:visualInsetsLeft="1%p" />
+    </Row>
+    <include latin:keyboardLayout="@xml/row_qwerty4" />
+</merge>

@@ -1,0 +1,103 @@
+--- a/bootable/recovery/minuitwrp/graphics_drm.cpp
++++ b/bootable/recovery/minuitwrp/graphics_drm.cpp
+@@ -15,7 +15,9 @@
+  */
+ 
+ #include <drm_fourcc.h>
++#include <errno.h>
+ #include <fcntl.h>
++#include <poll.h>
+ #include <stdbool.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+@@ -75,12 +77,20 @@
+         printf("drmModeSetCrtc failed ret=%d\n", ret);
+ }
+ 
++static bool crtc_blanked;
++
++// Disabling the CRTC powers the panel down, as the stock kernel does when the screen sleeps.
+ static void drm_blank(minui_backend* backend __unused, bool blank) {
+-    if (blank)
++    if (blank) {
+         drm_disable_crtc(drm_fd, main_monitor_crtc);
+-    else
++    } else {
++        memcpy(drm_surfaces[current_buffer]->base.data,
++               draw_buf->data, draw_buf->height * draw_buf->row_bytes);
+         drm_enable_crtc(drm_fd, main_monitor_crtc,
+                         drm_surfaces[current_buffer]);
++    }
++    crtc_blanked = blank;
++    printf("drm screen %s\n", blank ? "off" : "on");
+ }
+ 
+ static void drm_destroy_surface(struct drm_surface *surface) {
+@@ -148,9 +158,10 @@
+     base_format = GGL_PIXEL_FORMAT_RGBA_8888;
+     printf("setting DRM_FORMAT_RGBA8888 and GGL_PIXEL_FORMAT_RGBA_8888\n");
+ #elif defined(RECOVERY_BGRA)
+-    format = DRM_FORMAT_ARGB8888;
++    /* R20: same byte order, but opaque: FIMD would blend the alpha byte of ARGB8888. */
++    format = DRM_FORMAT_XRGB8888;
+     base_format = GGL_PIXEL_FORMAT_RGBA_8888;
+-    printf("setting DRM_FORMAT_ARGB8888 and GGL_PIXEL_FORMAT_RGBA_8888\n");
++    printf("setting DRM_FORMAT_XRGB8888 and GGL_PIXEL_FORMAT_RGBA_8888\n");
+ #elif defined(RECOVERY_RGBA)
+     format = DRM_FORMAT_ABGR8888;
+     base_format = GGL_PIXEL_FORMAT_BGRA_8888;
+@@ -480,17 +491,51 @@
+     return draw_buf;
+ }
+ 
++static bool flip_pending;
++
++static void drm_flip_done(int fd __unused, unsigned int sequence __unused,
++                          unsigned int tv_sec __unused, unsigned int tv_usec __unused,
++                          void* user_data) {
++    *static_cast<bool*>(user_data) = false;
++}
++
++// A flip stays pending until the next vblank: starting another one before that fails with
++// EBUSY, and the buffer being replaced is still on screen. Bounded wait, never hangs.
++static void drm_wait_flip() {
++    drmEventContext events;
++    memset(&events, 0, sizeof(events));
++    events.version = 2;
++    events.page_flip_handler = drm_flip_done;
++    while (flip_pending) {
++        struct pollfd fds = { drm_fd, POLLIN, 0 };
++        int ret = poll(&fds, 1, 100);
++        if (ret < 0 && errno == EINTR) continue;
++        if (ret <= 0 || drmHandleEvent(drm_fd, &events) != 0) {
++            printf("drm page flip event missing ret=%d\n", ret);
++            flip_pending = false;
++        }
++    }
++}
++
+ static GRSurface* drm_flip(minui_backend* backend __unused) {
+     int ret;
++
++    // A flip on a disabled CRTC fails and the recovery path below would power the panel up again.
++    if (crtc_blanked) return draw_buf;
+     memcpy(drm_surfaces[current_buffer]->base.data,
+             draw_buf->data, draw_buf->height * draw_buf->row_bytes);
+ 
+-
++    flip_pending = true;
+     ret = drmModePageFlip(drm_fd, main_monitor_crtc->crtc_id,
+-                          drm_surfaces[current_buffer]->fb_id, 0, NULL);
++                          drm_surfaces[current_buffer]->fb_id,
++                          DRM_MODE_PAGE_FLIP_EVENT, &flip_pending);
+     if (ret < 0) {
++        // gr_flip() draws into the returned surface: returning NULL here crashed recovery.
+         printf("drmModePageFlip failed ret=%d\n", ret);
+-        return NULL;
++        flip_pending = false;
++        drm_enable_crtc(drm_fd, main_monitor_crtc, drm_surfaces[current_buffer]);
++    } else {
++        drm_wait_flip();
+     }
+     current_buffer = 1 - current_buffer;
+     return draw_buf;

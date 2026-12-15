@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2026. Licensed under the Apache License, Version 2.0. Turkish Q/F layouts (A10 P2-R8). -->
+<Keyboard xmlns:latin="http://schemas.android.com/apk/res/com.android.inputmethod.latin">
+    <include latin:keyboardLayout="@xml/rows_turkish_q" />
+</Keyboard>

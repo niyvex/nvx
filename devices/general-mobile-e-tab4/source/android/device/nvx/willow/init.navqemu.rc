@@ -1,0 +1,23 @@
+# QEMU virt test machine only: adb over TCP on virtio-net (QEMU user networking).
+import /vendor/etc/init/hw/init.willow.common.rc
+on early-init
+    # QEMU virt + virtio-gpu (2D): software GLES, minigbm virtio_gpu backend, drm_hwcomposer
+    # Default SwiftShader; androidboot.navqemu.egl=mesa runs the C5 Mesa build on
+    # virtio_gpu (kms_swrast/softpipe; Lima cannot be tested in QEMU).
+    setprop ro.hardware.egl ${ro.boot.navqemu.egl:-swiftshader}
+    setprop debug.mesa.libgl.always.software 1
+    setprop ro.hardware.gralloc minigbm
+    setprop ro.hardware.hwcomposer drm_minigbm
+    setprop vendor.hwc.drm.device /dev/dri/card0
+    # virtio-gpu 2D scans out only XRGB/ARGB8888: SF client target as BGRA_8888 (5)
+    setprop ro.surface_flinger.default_composition_pixel_format 5
+
+on init
+    setprop service.adb.tcp.port 5555
+
+on boot
+    # No UDC in QEMU virt: legacy (non-configfs) USB path, adb over TCP only
+    setprop sys.usb.configfs 0
+
+on boot
+    exec - root root -- /system/bin/ifconfig eth0 10.0.2.15 netmask 255.255.255.0 up

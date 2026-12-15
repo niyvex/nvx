@@ -1,0 +1,28 @@
+--- a/bootable/recovery/prebuilt/Android.mk
++++ b/bootable/recovery/prebuilt/Android.mk
+@@ -138,6 +138,12 @@
+         # Android M libraries
+         RELINK_SOURCE_FILES += $(TARGET_OUT_SHARED_LIBRARIES)/libbacktrace.so
+         RELINK_SOURCE_FILES += $(TARGET_OUT_SHARED_LIBRARIES)/libunwind.so
++        ifeq ($(PLATFORM_SDK_VERSION), 28)
++            ifneq ($(TW_INCLUDE_CRYPTO), true)
++                RELINK_SOURCE_FILES += $(TARGET_OUT_SHARED_LIBRARIES)/libunwindstack.so
++                RELINK_SOURCE_FILES += $(TARGET_OUT_SHARED_LIBRARIES)/libdexfile.so
++            endif
++        endif
+         RELINK_SOURCE_FILES += $(TARGET_OUT_SHARED_LIBRARIES)/libbase.so
+         RELINK_SOURCE_FILES += $(TARGET_OUT_SHARED_LIBRARIES)/libc++.so
+         # Dynamically loaded by libc and may prevent unmounting system if it is not present in sbin
+@@ -388,7 +394,11 @@
+         RELINK_SOURCE_FILES += $(TARGET_OUT_SHARED_LIBRARIES)/libclang_rt.ubsan_standalone-aarch64-android.so
+     endif
+     ifeq ($(TARGET_ARCH), arm)
+-        RELINK_SOURCE_FILES += $(TARGET_OUT_SHARED_LIBRARIES)/libclang_rt.ubsan_standalone-arm-android.so
++        # nvx (proposal R02-06): skip copying the standalone UBSan runtime when the device opts out. It has no
++        # DT_NEEDED/__ubsan_* user in the built ramdisk (R02-05, static). Compiler sanitizer settings are NOT changed.
++        ifneq ($(TW_EXCLUDE_UBSAN_RUNTIME),true)
++            RELINK_SOURCE_FILES += $(TARGET_OUT_SHARED_LIBRARIES)/libclang_rt.ubsan_standalone-arm-android.so
++        endif
+     endif
+     ifeq ($(TARGET_ARCH), x86_64)
+         RELINK_SOURCE_FILES += $(TARGET_OUT_SHARED_LIBRARIES)/libclang_rt.ubsan_standalone-x86_64-android.so
