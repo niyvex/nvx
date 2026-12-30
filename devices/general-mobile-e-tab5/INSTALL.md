@@ -92,6 +92,7 @@ Android 15 stays installed. The Google apps are removed; choose 3 in the menu ag
 
 - There is no hardware video decoding; 1080p at 60 fps may stutter, use 720p at 60 fps.
 - Bluetooth audio can drop out briefly while Wi-Fi is busy.
+- If you turn the tablet off while the cable is plugged in, the battery picture does not appear; you get a lit black screen with no text. Whether the battery charges in this state has not been tested. Unplug the cable before you turn the tablet off.
 - The camera may rarely show no picture when reopened right away; close the app and open it again.
 - The animation when returning to the home screen may stutter.
 - If voice search does not work in YouTube, give the app the microphone permission.
@@ -168,7 +169,7 @@ Everything in the menu can also be run as a command; on Windows type `nvx.cmd` i
 - Windows 10 and stock Android 5.1.
 - Installing with the English menu, and going back from a backup (tested only in a simulation).
 - Taking the Wi-Fi/Bluetooth files from the EBA package (tested only on a computer and in an emulator).
-- Turning the tablet off while the cable is plugged in, and charging while it is off.
+- Whether the battery charges while the tablet is off.
 
 ## Wi-Fi and Bluetooth files
 

@@ -30,12 +30,12 @@ Menü Türkçe açılır, **8** ile İngilizceye geçer. Bilgisayarda `adb` gere
 - Donanımla video çözme yok; 1080p 60 kare video takılabilir, 720p 60 kullanın.
 - Bluetooth seste ara sıra kısa kesilmeler olabilir. Bu çipte Wi-Fi ve Bluetooth aynı birimi paylaşıyor; ikisi birlikte yoğun çalışınca ses paketi gecikebiliyor. Dinlerken büyük indirme yapmayın ya da kablolu kulaklık kullanın.
 - Play, Chrome'un 2022'den kalma 101 sürümünü kurar; güvenlik güncellemesi almaz. Yerleşik tarayıcıyı kullanın.
-- Kalem hiç denenmedi. Kapalıyken şarj ekranı yok.
+- Kalem hiç denenmedi.
 - Kamera kapatılıp hemen açılınca ya da uygulamaya geri dönünce nadiren görüntü gelmeyebilir; uygulamayı kapatıp yeniden açın.
 - Tableti Ayarlar'dan sıfırlamayın, çalışmaz. TWRP'de Wipe > Format Data kullanın.
 - Pil yüzdesi gerilimden tahmin edilir. Şarj kablosu çekilince ilk yarım saatte 5-10 puan inebilir, sonra normale döner. TWRP'deki yüzde Android'dekinden düşük görünebilir. Uykuda ölçülen tüketim saatte yaklaşık 2 puan.
 - Kurulum sürerken betik istemedikçe Güç tuşuna basmayın; tabletin yeniden başlaması ve TWRP ekranı normaldir.
-- Kapatmadan önce şarj kablosunu çıkarın; kablo takılıyken kapatılan tablet yeniden açılır.
+- Kapatmadan önce şarj kablosunu çıkarın. Tablet kablo takılıyken kapatılınca pil resmi gelmiyor; ışığı açık, yazısız siyah bir ekran geliyor.
 - Google uygulamaları ve Magisk pakette yoktur. İsterseniz betik onları resmî adreslerinden indirir. Tablet Play sertifikalı değildir.
 - Google uygulamaları adımında Kabuk'a verdiğiniz root iznini iş bitince kapatın.
 
@@ -46,7 +46,7 @@ MediaTek'in dört kapalı dosyasını dağıtmıyorum. Betik onları tabletinizd
 
 First public E-Tab 5 build: Android 15 Go (LineageOS 22.2), Linux 7.3.10. Download `E-Tab5-nvx1-kurulum.zip`, unpack it and run `nvx.cmd` (Windows) or `./nvx.sh` (Linux). Installing erases the tablet. The menu opens in Turkish; press **8** for English. `adb` is required. The guide in the package is in Turkish.
 
-Works: Wi-Fi 2.4/5 GHz, Bluetooth audio, speaker, microphone, both cameras, touch, rotation, sleep, MTP. The rear camera focuses more reliably in dim light. Lists and the home screen scroll more smoothly. The end of a list glows instead of stretching. Not available: hardware video decoding, offline charging screen, factory reset from Settings (use Wipe > Format Data in TWRP). Bluetooth audio can drop out briefly: Wi-Fi and Bluetooth share one unit in this chip, and audio packets can be late when both are busy; wired audio is fine. Play installs Chrome 101 from 2022, which gets no security updates; use the built-in browser. The camera may rarely show no picture when it is reopened right after closing or when you return to the app; close the app and open it again. The battery percentage is estimated from the voltage and can drop 5-10 points in the first half hour after unplugging; TWRP may show a lower value than Android. Do not press Power while installing unless the script asks. The pen has not been tested. The four proprietary MediaTek Wi-Fi/Bluetooth files are not included; the script takes them from your tablet or the official EBA package.
+Works: Wi-Fi 2.4/5 GHz, Bluetooth audio, speaker, microphone, both cameras, touch, rotation, sleep, MTP. The rear camera focuses more reliably in dim light. Lists and the home screen scroll more smoothly. The end of a list glows instead of stretching. Not available: hardware video decoding, factory reset from Settings (use Wipe > Format Data in TWRP). Bluetooth audio can drop out briefly: Wi-Fi and Bluetooth share one unit in this chip, and audio packets can be late when both are busy; wired audio is fine. Play installs Chrome 101 from 2022, which gets no security updates; use the built-in browser. The camera may rarely show no picture when it is reopened right after closing or when you return to the app; close the app and open it again. The battery percentage is estimated from the voltage and can drop 5-10 points in the first half hour after unplugging; TWRP may show a lower value than Android. Do not press Power while installing unless the script asks. The pen has not been tested. Unplug the cable before you turn the tablet off; otherwise you get a lit black screen with no text instead of the battery picture. The four proprietary MediaTek Wi-Fi/Bluetooth files are not included; the script takes them from your tablet or the official EBA package.
 
 ## Kaynak kodu ve teşekkür / Source and credits
 

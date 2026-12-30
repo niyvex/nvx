@@ -91,6 +91,7 @@ Android 15 yüklü kalır. Google uygulamaları silinir; istiyorsanız menüden 
 
 - Donanımla video çözme yok; 1080p 60 kare takılabilir, 720p 60 kullanın.
 - Bluetooth seste Wi-Fi yoğunken kısa kesilmeler olabilir.
+- Tablet kablo takılıyken kapatılınca pil resmi gelmiyor; ışığı açık, yazısız siyah bir ekran geliyor. Bu sırada pilin dolup dolmadığı denenmedi. Kapatmadan önce şarj kablosunu çıkarın.
 - Kamera hemen yeniden açılınca nadiren görüntü gelmeyebilir; uygulamayı kapatıp açın.
 - Ana ekrana dönüş animasyonu takılabilir.
 - YouTube'da sesli arama çalışmıyorsa uygulamaya mikrofon izni verin.
@@ -167,7 +168,7 @@ Menüdeki işler komutla da yapılır; Windows'ta `./nvx.sh` yerine `nvx.cmd` ya
 - Windows 10 ve stok Android 5.1.
 - İngilizce menüyle kurulum ve yedekten geri dönüş (yalnız taklit ortamda denendi).
 - Wi-Fi/Bluetooth dosyalarını EBA paketinden alma (yalnız bilgisayarda ve öykünücüde denendi).
-- Tableti kablo takılıyken kapatma ve kapalıyken şarj.
+- Kapalıyken şarjda pilin dolup dolmadığı.
 
 ## Wi-Fi ve Bluetooth dosyaları
 
