@@ -1,0 +1,3 @@
+set_prop(dlkm_loader, vendor_dlkm_prop)
+allow kernel dlkm_loader:key search;
+dontaudit dlkm_loader self:capability sys_admin;

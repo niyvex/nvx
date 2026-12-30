@@ -1,0 +1,33 @@
+diff --git a/services/usb/java/com/android/server/usb/UsbDeviceManager.java b/services/usb/java/com/android/server/usb/UsbDeviceManager.java
+index 4bf9da3b0..246e851da 100644
+--- a/services/usb/java/com/android/server/usb/UsbDeviceManager.java
++++ b/services/usb/java/com/android/server/usb/UsbDeviceManager.java
+@@ -669,6 +669,8 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
+          * May also contain vendor-specific default functions for testing purposes.
+          */
+         protected static final String USB_PERSISTENT_CONFIG_PROPERTY = "persist.sys.usb.config";
++        protected static final String DEFAULT_UNLOCKED_FUNCTIONS_PROPERTY =
++                "persist.sys.usb.default_unlocked_functions";
+ 
+         protected static final String MTP_PACKAGE_NAME = "com.android.mtp";
+         protected static final String MTP_SERVICE_CLASS_NAME = "com.android.mtp.MtpService";
+@@ -706,7 +708,7 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
+                 mScreenUnlockedFunctions = UsbManager.usbFunctionsFromString(
+                         mSettings.getString(
+                                 String.format(Locale.ENGLISH, UNLOCKED_CONFIG_PREF, mCurrentUser),
+-                                ""));
++                                getSystemProperty(DEFAULT_UNLOCKED_FUNCTIONS_PROPERTY, "")));
+             }
+ 
+             // We do not show the USB notification if the primary volume supports mass storage.
+@@ -1460,7 +1462,9 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
+                         if (mSettings != null) {
+                             mScreenUnlockedFunctions = UsbManager.usbFunctionsFromString(
+                                     mSettings.getString(String.format(Locale.ENGLISH,
+-                                            UNLOCKED_CONFIG_PREF, mCurrentUser), ""));
++                                            UNLOCKED_CONFIG_PREF, mCurrentUser),
++                                            getSystemProperty(DEFAULT_UNLOCKED_FUNCTIONS_PROPERTY,
++                                                    "")));
+                         }
+                         setEnabledFunctions(UsbManager.FUNCTION_NONE, false, operationId);
+                     }

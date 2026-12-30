@@ -1,0 +1,11 @@
+# p2 = PROTECT_F, p3 = PROTECT_S: cihaza ozel veri. BURAYA ASLA EKLENMEZ, YAZILMAZ.
+# BOOT (0x1da0000) ve RECOVERY (0x27a0000) MBR tablosunda yok; p8 ve p9 kernel komut satirindaki blkdevparts'tan gelir.
+# Kernel yalniz BOOT, RECOVERY, system, vendor ve data'ya yazdirir; mmcblk.etab5_data=0 ile yalniz RECOVERY.
+/boot      emmc   /dev/block/mmcblk0p8  flags=display="Boot";backup=1;flashimg=1
+/recovery  emmc   /dev/block/mmcblk0p9  flags=display="Recovery";backup=1;flashimg=1
+/system     erofs  /dev/block/mmcblk0p5
+/vendor     erofs  /dev/block/mmcblk0p6  flags=display="Vendor"
+/system_image  emmc  /dev/block/mmcblk0p5  flags=display="System Image";backup=1;flashimg=1
+/vendor_image  emmc  /dev/block/mmcblk0p6  flags=display="Vendor Image";backup=1;flashimg=1
+/data       f2fs   /dev/block/mmcblk0p7
+# Gercek dosya sistemi acilista blkid ile bulunur (ext4 de olabilir); buradaki tur yalniz bicimlendirmede kullanilir.

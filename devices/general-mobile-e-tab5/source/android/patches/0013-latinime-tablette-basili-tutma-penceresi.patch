@@ -1,0 +1,39 @@
+diff --git a/java/res/values/themes-lxx-dark.xml b/java/res/values/themes-lxx-dark.xml
+index ae8dd1d..b39a88e 100644
+--- a/java/res/values/themes-lxx-dark.xml
++++ b/java/res/values/themes-lxx-dark.xml
+@@ -108,6 +108,8 @@
+     >
+         <item name="keyboardTopPadding">0%p</item>
+         <item name="keyboardBottomPadding">0%p</item>
++        <item name="keyboardLeftPadding">0%p</item>
++        <item name="keyboardRightPadding">0%p</item>
+         <item name="horizontalGap">0%p</item>
+         <item name="touchPositionCorrectionData">@null</item>
+     </style>
+diff --git a/java/res/values/themes-lxx-light.xml b/java/res/values/themes-lxx-light.xml
+index eecd191..5a9228a 100644
+--- a/java/res/values/themes-lxx-light.xml
++++ b/java/res/values/themes-lxx-light.xml
+@@ -108,6 +108,8 @@
+     >
+         <item name="keyboardTopPadding">0%p</item>
+         <item name="keyboardBottomPadding">0%p</item>
++        <item name="keyboardLeftPadding">0%p</item>
++        <item name="keyboardRightPadding">0%p</item>
+         <item name="horizontalGap">0%p</item>
+         <item name="touchPositionCorrectionData">@null</item>
+     </style>
+diff --git a/java/res/values/themes-you.xml b/java/res/values/themes-you.xml
+index e7afb7e..6ed0ad0 100644
+--- a/java/res/values/themes-you.xml
++++ b/java/res/values/themes-you.xml
+@@ -122,6 +122,8 @@
+     >
+         <item name="keyboardTopPadding">0%p</item>
+         <item name="keyboardBottomPadding">0%p</item>
++        <item name="keyboardLeftPadding">0%p</item>
++        <item name="keyboardRightPadding">0%p</item>
+         <item name="horizontalGap">0%p</item>
+         <item name="touchPositionCorrectionData">@null</item>
+     </style>

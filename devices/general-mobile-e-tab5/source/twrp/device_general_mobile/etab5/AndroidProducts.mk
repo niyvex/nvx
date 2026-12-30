@@ -1,0 +1,2 @@
+PRODUCT_MAKEFILES := $(LOCAL_DIR)/twrp_etab5.mk
+COMMON_LUNCH_CHOICES := twrp_etab5-eng

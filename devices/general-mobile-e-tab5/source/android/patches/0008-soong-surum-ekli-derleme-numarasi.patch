@@ -1,0 +1,17 @@
+diff --git a/scripts/gen_build_prop.py b/scripts/gen_build_prop.py
+index 51c3853..7658d38 100644
+--- a/scripts/gen_build_prop.py
++++ b/scripts/gen_build_prop.py
+@@ -225,7 +225,11 @@ def generate_build_info(args):
+       print(f"ro.build.display.id?={config['BuildId']} {config['BuildKeys']}")
+   else:
+     # Non-user builds should show detailed build information (See build desc above)
+-    print(f"ro.build.display.id?={config['LineageDesc']}")
++    # Etiketli surumlerde yalniz yapi kimligi ve surum eki (or. BP1A.250505.005-nvx0.1)
++    if config['BuildNumber'].startswith('nvx'):
++      print(f"ro.build.display.id?={config['BuildId']}-{config['BuildNumber']}")
++    else:
++      print(f"ro.build.display.id?={config['LineageDesc']}")
+   print(f"ro.build.version.incremental={config['BuildNumber']}")
+   print(f"ro.build.version.sdk={config['Platform_sdk_version']}")
+   print(f"ro.build.version.sdk_minor={build_flags['RELEASE_PLATFORM_SDK_MINOR_VERSION']}")

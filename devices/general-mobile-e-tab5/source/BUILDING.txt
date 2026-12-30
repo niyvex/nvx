@@ -1,0 +1,26 @@
+E-Tab 5 nvx1: our changes and build recipes. Kernel trees and unmodified GPL parts are separate files of the same release.
+
+kernel/   .config of both kernels, commits.txt (what changed, who wrote it)
+android/  projects.tsv (every LineageOS 22.2 project with commit), local_manifest.xml, patches/, device tree
+twrp/     projects.tsv (every twrp-12.1 project with commit), two patches, device tree, kirp.py (removes unused files)
+
+Compiler: arm-linux-gnueabihf-gcc 13.3.0 (Ubuntu 24.04). Environment for both kernels:
+  export ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- KBUILD_BUILD_USER=builder KBUILD_BUILD_HOST=localhost
+
+Android kernel (E-Tab5-linux-7.3.10-nvx1-source.tar.xz):
+  mkdir out && cp kernel/linux-7.3.10-nvx1.config out/.config
+  make -C linux-7.3.10-nvx1 O=$PWD/out LOCALVERSION= olddefconfig
+  make -C linux-7.3.10-nvx1 O=$PWD/out LOCALVERSION= -j8 zImage modules mediatek/mt6592-etab5-kur.dtb
+  The boot image is an Android v0 header with zImage+DTB and a gzip ramdisk, each behind a 512-byte MediaTek header.
+
+TWRP kernel (E-Tab5-linux-7.3.10-twrp-nvx0.11-source.tar.xz): the same with linux-7.3.10-twrp-nvx0.11.config,
+  target mediatek/mt6592-etab5-twrp-rec.dtb. CONFIG_INITRAMFS_SOURCE names the TWRP ramdisk (cpio made by the twrp-12.1 build, then kirp.py).
+
+Android: repo init LineageOS lineage-22.2 with local_manifest.xml, sync the commits in projects.tsv, copy
+  device_general_mobile_etab5 to device/general_mobile/etab5, put the stripped .ko files of the kernel build in its prebuilt/,
+  apply patches/ in number order (the diff headers name the files; each patch belongs to one project), then
+  BUILD_NUMBER=nvx1 BUILD_USERNAME=builder BUILD_HOSTNAME=localhost; lunch lineage_etab5-bp1a-userdebug; m systemimage vendorimage
+  The release is signed with our own keys, which are not published.
+  firmware_ayir.py blanks the four MediaTek Wi-Fi/Bluetooth files in vendor before publishing. They are not included anywhere here.
+
+TWRP: twrp-12.1 minimal manifest at the commits in projects.tsv, device tree in device/general_mobile, both patches, lunch twrp_etab5-eng.

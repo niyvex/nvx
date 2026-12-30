@@ -1,0 +1,25 @@
+diff --git a/system/stack/l2cap/l2c_api.cc b/system/stack/l2cap/l2c_api.cc
+index 68aacec..e9a316e 100644
+--- a/system/stack/l2cap/l2c_api.cc
++++ b/system/stack/l2cap/l2c_api.cc
+@@ -42,6 +42,7 @@
+ #include "main/shim/entry.h"
+ #include "os/system_properties.h"
+ #include "osi/include/allocator.h"
++#include "osi/include/properties.h"
+ #include "stack/include/bt_hdr.h"
+ #include "stack/include/bt_psm_types.h"
+ #include "stack/include/btm_client_interface.h"
+@@ -1551,7 +1552,11 @@ uint16_t L2CA_FlushChannel(uint16_t lcid, uint16_t num_to_flush) {
+     if (p_lcb->transport != BT_TRANSPORT_LE && num_to_flush != L2CAP_FLUSH_CHANS_GET) {
+       /* If the controller supports enhanced flush, flush the data queued at the
+        * controller */
+-      if (bluetooth::shim::GetController()->SupportsNonFlushablePb() &&
++      /* Some old controllers do not give the buffer credits of flushed packets
++       * back; the ACL link then stalls for good. Only the host queue is flushed. */
++      static const bool no_controller_flush =
++              osi_property_get_bool("persist.bluetooth.no_controller_flush", false);
++      if (!no_controller_flush && bluetooth::shim::GetController()->SupportsNonFlushablePb() &&
+           (get_btm_client_interface().sco.BTM_GetNumScoLinks() == 0)) {
+         /* The only packet type defined - 0 - Automatically-Flushable Only */
+         l2c_acl_flush(p_lcb->Handle());

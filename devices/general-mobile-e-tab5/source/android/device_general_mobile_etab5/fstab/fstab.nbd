@@ -1,0 +1,6 @@
+# diskler bilgisayardan (NBD) gelir; eMMC'ye dokunulmaz
+/dev/block/nbd0 /system erofs ro wait,first_stage_mount
+/dev/block/nbd1 /vendor erofs ro wait,first_stage_mount
+/dev/block/nbd2 /data f2fs nodev,noatime,nosuid,reserve_root=32768 latemount,wait,check,quota,formattable
+/dev/block/nbd2 /data ext4 nodev,noatime,nosuid latemount,wait,check,quota,formattable
+/dev/block/zram0 none swap defaults zramsize=60%,max_comp_streams=-1

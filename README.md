@@ -13,6 +13,7 @@ Kurulum rehberi, indirme bağlantıları ve uyarılar her cihazın kendi sayfas�
 | Device / Cihaz | Android | Latest release / Son sürüm | Guide / Rehber |
 |---|---|---|---|
 | General Mobile E-Tab 4 (side micro-USB charging, `mehmet`) / yandan micro-USB şarjlı | 10 Go | [`e-tab4-nvx1.1`](https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1.1) | **[devices/general-mobile-e-tab4](devices/general-mobile-e-tab4/)** (EN + TR) |
+| General Mobile E-Tab 5 (MediaTek MT6592, 2 GB RAM) | 15 (LineageOS 22.2) | [`e-tab5-nvx1`](https://github.com/niyvex/nvx/releases/tag/e-tab5-nvx1) | **[devices/general-mobile-e-tab5](devices/general-mobile-e-tab5/)** (TR) |
 
 Install only the build made for your exact model. Read the device guide before you start; it lists
 model checks, downloads, SHA-256 values and how to go back.
@@ -64,10 +65,12 @@ Details: [`devices/general-mobile-e-tab4/THIRD_PARTY.md`](devices/general-mobile
 This work stands on: the Linux kernel and its Exynos 4 maintainers, Das U-Boot, TeamWin (TWRP),
 AOSP, Mesa/Lima, Replicant (Exynos 4 graphics work), LineageOS (device-firmware extraction approach),
 FREE Browser, F-Droid, Magisk, LiteGapps, Zadig/libwdi, postmarketOS and the exynos4-mainline kernel tree,
-and the E-Tab 4 postmarketOS port (19atlas, V6lhost and contributors), whose device tree is the base of ours.
+and the E-Tab 4 postmarketOS port (19atlas, V6lhost and contributors), whose device tree is the base of ours;
+for the E-Tab 5, Furkan Sonkaya's MT6592 mainline port (https://github.com/sepkov/linux-etab5) and
+Frank Wunderlich's MediaTek Wi-Fi/Bluetooth work (https://github.com/frank-w/BPI-Router-Linux).
 Full list with licences and links: [SOURCES.md](SOURCES.md).
 
 ## Disclaimer
-"General Mobile" and "E-Tab 4" are used only to name the device. This project is not affiliated with,
+"General Mobile", "E-Tab 4" and "E-Tab 5" are used only to name the device. This project is not affiliated with,
 endorsed by or supported by General Mobile, the device's other makers or the Ministry of National
 Education (MEB/FATİH). No warranty. You use it at your own risk.

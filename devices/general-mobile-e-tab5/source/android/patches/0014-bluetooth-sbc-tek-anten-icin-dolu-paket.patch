@@ -1,0 +1,208 @@
+diff --git a/android/app/res/values/config.xml b/android/app/res/values/config.xml
+index 7418000..cc7fc28 100644
+--- a/android/app/res/values/config.xml
++++ b/android/app/res/values/config.xml
+@@ -130,7 +130,7 @@
+          Value 0 is reserved and should not be used here. Enabled codecs
+          should have priorities in the interval [1, 999999], and each priority
+          value should be unique. -->
+-    <integer name="a2dp_source_codec_priority_sbc">1001</integer>
++    <integer name="a2dp_source_codec_priority_sbc">6001</integer>
+     <integer name="a2dp_source_codec_priority_aac">2001</integer>
+     <integer name="a2dp_source_codec_priority_aptx">3001</integer>
+     <integer name="a2dp_source_codec_priority_aptx_hd">4001</integer>
+diff --git a/system/btif/src/btif_a2dp_source.cc b/system/btif/src/btif_a2dp_source.cc
+index a7ba4fa..3c0d34d 100644
+--- a/system/btif/src/btif_a2dp_source.cc
++++ b/system/btif/src/btif_a2dp_source.cc
+@@ -998,7 +998,7 @@ static bool btif_a2dp_source_enqueue_callback(BT_HDR* p_buf, size_t frames_n,
+ 
+   // Check for TX queue overflow
+   // TODO: Using frames_n here is probably wrong: should be "+ 1" instead.
+-  if (fixed_queue_length(btif_a2dp_source_cb.tx_audio_queue) + frames_n >
++  if (fixed_queue_length(btif_a2dp_source_cb.tx_audio_queue) + 1 >
+       btif_a2dp_source_dynamic_audio_buffer_size) {
+     log::warn("TX queue buffer size now={} adding={} max={}",
+               (uint32_t)fixed_queue_length(btif_a2dp_source_cb.tx_audio_queue), (uint32_t)frames_n,
+diff --git a/system/stack/a2dp/a2dp_sbc.cc b/system/stack/a2dp/a2dp_sbc.cc
+index cac37e6..7ee7ef7 100644
+--- a/system/stack/a2dp/a2dp_sbc.cc
++++ b/system/stack/a2dp/a2dp_sbc.cc
+@@ -110,7 +110,7 @@ static const tA2DP_ENCODER_INTERFACE a2dp_encoder_interface_sbc = {
+         a2dp_sbc_get_encoder_interval_ms,
+         a2dp_sbc_get_effective_frame_size,
+         a2dp_sbc_send_frames,
+-        nullptr  // set_transmit_queue_length
++        a2dp_sbc_set_transmit_queue_length
+ };
+ 
+ static const tA2DP_DECODER_INTERFACE a2dp_decoder_interface_sbc = {
+diff --git a/system/stack/a2dp/a2dp_sbc_encoder.cc b/system/stack/a2dp/a2dp_sbc_encoder.cc
+index fb455e2..158ad2f 100644
+--- a/system/stack/a2dp/a2dp_sbc_encoder.cc
++++ b/system/stack/a2dp/a2dp_sbc_encoder.cc
+@@ -26,6 +26,8 @@
+ #include <stdio.h>
+ #include <string.h>
+ 
++#include <algorithm>
++
+ #include <cinttypes>
+ #include <cstdint>
+ 
+@@ -39,6 +41,7 @@
+ #include "embdrv/sbc/encoder/include/sbc_encoder.h"
+ #include "internal_include/bt_target.h"
+ #include "osi/include/allocator.h"
++#include "osi/include/properties.h"
+ #include "stack/include/bt_hdr.h"
+ 
+ /* Buffer pool */
+@@ -115,6 +118,23 @@ static void a2dp_sbc_encoder_update(A2dpCodecConfig* a2dp_codec_config, bool* p_
+                                     bool* p_restart_output, bool* p_config_updated);
+ static bool a2dp_sbc_read_feeding(uint32_t* bytes);
+ static void a2dp_sbc_encode_frames(uint8_t nb_frame);
++static uint32_t a2dp_sbc_frame_length(void);
++static uint8_t calculate_max_frames_per_packet(void);
++
++// Bluetooth and Wi-Fi share one antenna. Next to a Wi-Fi download only about 30
++// packets/s get through whatever their size, normal music needs 43 to 50. Then
++// make the frames small enough to fill one packet every other tick.
++static struct {
++  int full_bitpool;
++  int min_bitpool;
++  int wanted;           // frames per packet when busy, 0: never
++  int fixed;            // debug.bluetooth.a2dp_sbc.frames, for measurements
++  uint32_t gather;      // current frames per packet, 0: normal
++  unsigned ticks, calm, hold;
++} a2dp_sbc_busy;
++
++static void a2dp_sbc_busy_apply(int frames);
++
+ static void a2dp_sbc_get_num_frame_iteration(uint8_t* num_of_iterations, uint8_t* num_of_frames,
+                                              uint64_t timestamp_us);
+ static uint16_t adjust_effective_mtu(const tA2DP_ENCODER_INIT_PEER_PARAMS& peer_params);
+@@ -311,6 +331,66 @@ static void a2dp_sbc_encoder_update(A2dpCodecConfig* a2dp_codec_config, bool* p_
+   /* Reset the SBC encoder */
+   SBC_Encoder_Init(&a2dp_sbc_encoder_cb.sbc_encoder_params);
+   a2dp_sbc_encoder_cb.tx_sbc_frames = calculate_max_frames_per_packet();
++
++  a2dp_sbc_busy = {};
++  a2dp_sbc_busy.full_bitpool = s16BitPool;
++  a2dp_sbc_busy.min_bitpool = std::max<int>(min_bitpool, 10);
++  a2dp_sbc_busy.wanted = osi_property_get_int32("persist.bluetooth.a2dp_sbc.busy_frames", 0);
++}
++
++static void a2dp_sbc_busy_apply(int frames) {
++  auto& b = a2dp_sbc_busy;
++  frames = std::min(frames, 14);  // MAX_PCM_FRAME_NUM_PER_TICK
++  if (b.gather == (uint32_t)frames) {
++    return;
++  }
++  const int cap = frames > 0 ? std::min(frames + 1, 14) : 0;
++  SBC_ENC_PARAMS* p = &a2dp_sbc_encoder_cb.sbc_encoder_params;
++  p->s16BitPool = b.full_bitpool;
++  if (cap > 0) {
++    uint32_t room = (a2dp_sbc_encoder_cb.TxAaMtuSize - A2DP_HDR_SIZE) / cap;
++    while (a2dp_sbc_frame_length() > room && p->s16BitPool > b.min_bitpool) {
++      p->s16BitPool--;
++    }
++  }
++  a2dp_sbc_encoder_cb.tx_sbc_frames = calculate_max_frames_per_packet();
++  if (cap > 0) {
++    a2dp_sbc_encoder_cb.tx_sbc_frames = std::min<int>(a2dp_sbc_encoder_cb.tx_sbc_frames, cap);
++  }
++  b.gather = frames > 0 ? std::min<uint32_t>(frames, a2dp_sbc_encoder_cb.tx_sbc_frames) : 0;
++  log::info("SBC frames per packet {} (gather {}) bitpool {} frame {} bytes",
++            a2dp_sbc_encoder_cb.tx_sbc_frames, b.gather, p->s16BitPool, a2dp_sbc_frame_length());
++}
++
++void a2dp_sbc_set_transmit_queue_length(size_t transmit_queue_length) {
++  constexpr size_t kLongQueue = 8;
++  constexpr unsigned kHold = 3000, kHoldMax = 18000;  // 60 s, 6 min
++  auto& b = a2dp_sbc_busy;
++  if (b.full_bitpool == 0) {
++    return;
++  }
++  if (b.ticks++ % 50 == 0) {
++    b.fixed = osi_property_get_int32("debug.bluetooth.a2dp_sbc.frames", 0);
++  }
++  if (b.fixed != 0) {
++    a2dp_sbc_busy_apply(b.fixed < 0 ? 0 : b.fixed);
++    return;
++  }
++  if (b.wanted <= 0) {
++    return;
++  }
++  b.calm++;
++  if (transmit_queue_length >= kLongQueue) {
++    if (b.gather == 0) {
++      // Full quality did not last: wait longer before the next attempt
++      b.hold = b.hold != 0 && b.calm < kHold ? std::min(b.hold * 2, kHoldMax) : kHold;
++      a2dp_sbc_busy_apply(b.wanted);
++    }
++    b.calm = 0;
++  } else if (b.gather != 0 && b.calm >= b.hold) {
++    b.calm = 0;
++    a2dp_sbc_busy_apply(0);
++  }
+ }
+ 
+ void a2dp_sbc_encoder_cleanup(void) {
+@@ -383,18 +463,26 @@ static void a2dp_sbc_get_num_frame_iteration(uint8_t* num_of_iterations, uint8_t
+ 
+   /* Calculate the number of frames pending for this media tick */
+   projected_nof = a2dp_sbc_encoder_cb.feeding_state.counter / (float)pcm_bytes_per_frame;
++  if (projected_nof < a2dp_sbc_busy.gather) {
++    *num_of_frames = 0;  // not enough for a full packet yet
++    *num_of_iterations = 1;
++    return;
++  }
+   // Update the stats
+   a2dp_sbc_encoder_cb.stats.media_read_total_expected_frames += projected_nof;
+ 
+-  if (projected_nof > MAX_PCM_FRAME_NUM_PER_TICK) {
+-    log::warn("limiting frames to be sent from {} to {}", projected_nof,
+-              MAX_PCM_FRAME_NUM_PER_TICK);
++  const size_t max_frames = a2dp_sbc_busy.gather > 0
++                                    ? std::max<size_t>(MAX_PCM_FRAME_NUM_PER_TICK,
++                                                       a2dp_sbc_busy.gather + 4)
++                                    : MAX_PCM_FRAME_NUM_PER_TICK;
++  if (projected_nof > max_frames) {
++    log::warn("limiting frames to be sent from {} to {}", projected_nof, max_frames);
+ 
+     // Update the stats
+-    size_t delta = projected_nof - MAX_PCM_FRAME_NUM_PER_TICK;
++    size_t delta = projected_nof - max_frames;
+     a2dp_sbc_encoder_cb.stats.media_read_total_dropped_frames += delta;
+ 
+-    projected_nof = MAX_PCM_FRAME_NUM_PER_TICK;
++    projected_nof = max_frames;
+   }
+ 
+   log::verbose("frames for available PCM data {}", projected_nof);
+@@ -410,6 +498,9 @@ static void a2dp_sbc_get_num_frame_iteration(uint8_t* num_of_iterations, uint8_t
+       log::error("number of frames not updated, set calculated values");
+       nof = projected_nof;
+       noi = 1;
++    } else if (a2dp_sbc_busy.gather > 0) {
++      nof = std::min<size_t>(projected_nof, nof);
++      noi = 1;
+     } else {
+       if (nof < projected_nof) {
+         noi = projected_nof / nof;  // number of iterations would vary
+diff --git a/system/stack/include/a2dp_sbc_encoder.h b/system/stack/include/a2dp_sbc_encoder.h
+index b7898a9..bcf1a58 100644
+--- a/system/stack/include/a2dp_sbc_encoder.h
++++ b/system/stack/include/a2dp_sbc_encoder.h
+@@ -58,6 +58,10 @@ int a2dp_sbc_get_effective_frame_size();
+ // |timestamp_us| is the current timestamp (in microseconds).
+ void a2dp_sbc_send_frames(uint64_t timestamp_us);
+ 
++// Send fewer, fuller packets while they pile up in the TX queue.
++// Enabled by property persist.bluetooth.a2dp_sbc.busy_frames (frames per packet).
++void a2dp_sbc_set_transmit_queue_length(size_t transmit_queue_length);
++
+ // Get SBC bitrate
+ // Returns |uint32_t| bitrate in bits per second
+ uint32_t a2dp_sbc_get_bitrate();

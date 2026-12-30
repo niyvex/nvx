@@ -1,0 +1,37 @@
+diff --git a/gralloc/gbm/gralloc_gbm.cpp b/gralloc/gbm/gralloc_gbm.cpp
+index 42b4a79..36a16d3 100644
+--- a/gralloc/gbm/gralloc_gbm.cpp
++++ b/gralloc/gbm/gralloc_gbm.cpp
+@@ -40,6 +40,7 @@
+ #include <system/graphics.h>
+ 
+ #include <gbm.h>
++#include <xf86drm.h>
+ 
+ #include "gralloc_gbm_priv.h"
+ #include <android/gralloc_handle.h>
+@@ -158,8 +159,13 @@ static unsigned int get_pipe_bind(int usage)
+ 		bind |= GBM_BO_USE_RENDERING;
+ 	if (usage & GRALLOC_USAGE_HW_FB)
+ 		bind |= GBM_BO_USE_SCANOUT;
++	/*
++	 * Only the framebuffer target has to be contiguous. App windows also carry
++	 * HW_COMPOSER; giving them scanout memory fills the CMA area, and then no
++	 * new window can be allocated. The composer falls back to GPU composition.
++	 */
+ 	if (usage & GRALLOC_USAGE_HW_COMPOSER)
+-		bind |= GBM_BO_USE_SCANOUT | GBM_BO_USE_RENDERING;
++		bind |= GBM_BO_USE_RENDERING;
+ 
+ 	return bind;
+ }
+@@ -322,6 +328,9 @@ struct gbm_device *gbm_dev_create(void)
+ 		return NULL;
+ 	}
+ 
++	/* A primary node makes its first opener DRM master; leave that to the composer. */
++	drmDropMaster(fd);
++
+ 	gbm = gbm_create_device(fd);
+ 	if (!gbm) {
+ 		ALOGE("failed to create gbm device");

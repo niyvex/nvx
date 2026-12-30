@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<permissions>
+    <privapp-permissions package="com.google.android.gms">
+        <permission name="android.permission.PREPARE_FACTORY_RESET"/>
+    </privapp-permissions>
+</permissions>

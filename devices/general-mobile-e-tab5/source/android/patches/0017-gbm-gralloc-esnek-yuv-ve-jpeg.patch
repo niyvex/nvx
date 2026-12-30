@@ -1,0 +1,102 @@
+--- a/gbm/gralloc_gbm.cpp
++++ b/gbm/gralloc_gbm.cpp
+@@ -72,6 +72,18 @@
+ }
+ 
+ 
++/*
++ * Flexible YUV is laid out as YV12: every reader takes the plane pointers from
++ * lock_ycbcr. BLOB (JPEG) is a run of bytes; no surface can be that wide, so it
++ * is allocated as lines of BLOB_STRIDE bytes with no gap between them.
++ */
++#define BLOB_STRIDE 4096
++
++static bool is_yv12(int format)
++{
++	return format == HAL_PIXEL_FORMAT_YV12 || format == HAL_PIXEL_FORMAT_YCbCr_420_888;
++}
++
+ static uint32_t get_gbm_format(int format)
+ {
+ 	uint32_t fmt;
+@@ -93,6 +105,8 @@
+ 		fmt = GBM_FORMAT_ARGB8888;
+ 		break;
+ 	case HAL_PIXEL_FORMAT_YV12:
++	case HAL_PIXEL_FORMAT_YCbCr_420_888:
++	case HAL_PIXEL_FORMAT_BLOB:
+ 		/* YV12 is planar, but must be a single buffer so ask for GR88 */
+ 		fmt = GBM_FORMAT_GR88;
+ 		break;
+@@ -135,8 +149,10 @@
+ 		break;
+ 	/* planar; only Y is considered */
+ 	case HAL_PIXEL_FORMAT_YV12:
++	case HAL_PIXEL_FORMAT_YCbCr_420_888:
+ 	case HAL_PIXEL_FORMAT_YCbCr_422_SP:
+ 	case HAL_PIXEL_FORMAT_YCrCb_420_SP:
++	case HAL_PIXEL_FORMAT_BLOB:
+ 		bpp = 1;
+ 		break;
+ 	default:
+@@ -190,9 +206,12 @@
+ 	data.height = handle->height;
+ 	data.format = format;
+ 	/* Adjust the width and height for a GBM GR88 buffer */
+-	if (handle->format == HAL_PIXEL_FORMAT_YV12) {
++	if (is_yv12(handle->format)) {
+ 		data.width /= 2;
+ 		data.height += handle->height / 2;
++	} else if (handle->format == HAL_PIXEL_FORMAT_BLOB) {
++		data.width = BLOB_STRIDE / 2;
++		data.height = (handle->width * handle->height + BLOB_STRIDE - 1) / BLOB_STRIDE;
+ 	}
+ 
+ 	#ifdef GBM_BO_IMPORT_FD_MODIFIER
+@@ -232,9 +251,13 @@
+ 	 * For YV12, we request GR88, so halve the width since we're getting
+ 	 * 16bpp. Then increase the height by 1.5 for the U and V planes.
+ 	 */
+-	if (handle->format == HAL_PIXEL_FORMAT_YV12) {
++	if (is_yv12(handle->format)) {
+ 		width /= 2;
+ 		height += handle->height / 2;
++	} else if (handle->format == HAL_PIXEL_FORMAT_BLOB) {
++		width = BLOB_STRIDE / 2;
++		height = (handle->width * handle->height + BLOB_STRIDE - 1) / BLOB_STRIDE;
++		usage |= GBM_BO_USE_LINEAR;
+ 	}
+ 
+ 	ALOGV("create BO, size=%dx%d, fmt=%d, usage=%x",
+@@ -248,6 +271,13 @@
+ 
+ 	handle->prime_fd = gbm_bo_get_fd(bo);
+ 	handle->stride = gbm_bo_get_stride(bo);
++	if (handle->format == HAL_PIXEL_FORMAT_BLOB && handle->stride != BLOB_STRIDE) {
++		ALOGE("BLOB stride %u, expected %d", handle->stride, BLOB_STRIDE);
++		close(handle->prime_fd);
++		handle->prime_fd = -1;
++		gbm_bo_destroy(bo);
++		return NULL;
++	}
+ 	#ifdef GBM_BO_IMPORT_FD_MODIFIER
+ 	handle->modifier = gbm_bo_get_modifier(bo);
+ 	#endif
+@@ -394,7 +424,8 @@
+ 	gbm_bo_handle_map.emplace(handle, bo);
+ 
+ 	/* in pixels */
+-	*stride = gralloc_handle(handle)->stride / gralloc_gbm_get_bpp(format);
++	*stride = format == HAL_PIXEL_FORMAT_BLOB ? width :
++		gralloc_handle(handle)->stride / gralloc_gbm_get_bpp(format);
+ 
+ 	return handle;
+ }
+@@ -515,6 +546,7 @@
+ 		ycbcr->chroma_step = 2;
+ 		break;
+ 	case HAL_PIXEL_FORMAT_YV12:
++	case HAL_PIXEL_FORMAT_YCbCr_420_888:
+ 		ystride = hnd->width;
+ 		cstride = GRALLOC_ALIGN(ystride / 2, 16);
+ 		ycbcr->y = addr;

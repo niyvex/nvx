@@ -1,0 +1,21 @@
+gpu_access(mediaswcodec)
+gpu_access(hal_camera_default)
+get_prop(hal_graphics_allocator_default, vendor_mesa_prop)
+get_prop(hal_graphics_composer_default, vendor_mesa_prop)
+get_prop(hal_camera_default, vendor_mesa_prop)
+get_prop(zygote, vendor_mesa_prop)
+r_dir_file(hal_graphics_allocator_default, sysfs_gpu)
+r_dir_file(hal_graphics_composer_default, sysfs_gpu)
+r_dir_file(hal_camera_default, sysfs_gpu)
+allow hal_camera_default hal_graphics_mapper_hwservice:hwservice_manager find;
+# HWC sync_file fd paylasimi (binder: translate fd failed / -129 ve 5s timeout giderir)
+allow hal_camera_default hal_graphics_composer_default:fd use;
+# AIDL IAllocator yok; sistem HIDL allocator@2.0 kullaniyor, arama reddi zararsiz
+dontaudit hal_camera_default hal_graphics_allocator_service:service_manager find;
+
+# Mesa her ayari "mesa.*" adiyla da arar; tanimli degil, okunamamasi zararsiz
+dontaudit { hal_graphics_allocator_default hal_graphics_composer_default hal_camera_default } default_prop:file r_file_perms;
+
+set_prop(vendor_init, vendor_mesa_prop)
+# Tanimsiz vendor.* ayar aramalari
+dontaudit { surfaceflinger cameraserver } vendor_default_prop:file r_file_perms;

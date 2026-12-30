@@ -1,0 +1,12 @@
+diff --git a/properties/vendor.prop b/properties/vendor.prop
+index c3c9508..8e07aae 100644
+--- a/properties/vendor.prop
++++ b/properties/vendor.prop
+@@ -1,5 +1,5 @@
+-# Charger
+-ro.enable_boot_charger_mode=1
++# Charger: Magisk sarj kipinde yuklenmez; Android yerinde degil, yeniden baslatarak acilsin
++ro.enable_boot_charger_mode=0
+ 
+ # DRM
+ drm.service.enabled=true

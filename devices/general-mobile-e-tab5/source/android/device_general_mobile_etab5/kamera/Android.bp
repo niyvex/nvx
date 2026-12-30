@@ -1,0 +1,59 @@
+// E-Tab 5 kamera HAL'i: AOSP harici kamera hizmetinden uyarlandi
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+cc_binary {
+    name: "android.hardware.camera.provider-service.etab5",
+    defaults: [
+        "android.hardware.graphics.common-ndk_shared",
+        "hidl_defaults",
+    ],
+    proprietary: true,
+    relative_install_path: "hw",
+    compile_multilib: "first",
+    init_rc: ["kamera.etab5.rc"],
+    vintf_fragments: ["kamera.etab5.xml"],
+    local_include_dirs: ["."],
+    cflags: [
+        "-O3",
+        "-Wno-unused-parameter",
+    ],
+    srcs: ["*.cpp"],
+    shared_libs: [
+        "android.hardware.graphics.allocator-V2-ndk",
+        "android.hardware.graphics.mapper@2.0",
+        "android.hardware.graphics.mapper@3.0",
+        "android.hardware.graphics.mapper@4.0",
+        "android.hidl.memory@1.0",
+        "libbase",
+        "libexif",
+        "libbinder_ndk",
+        "libcutils",
+        "libfmq",
+        "libgralloctypes",
+        "libhardware",
+        "libhidlbase",
+        "libhidlmemory",
+        "liblog",
+        "libsync",
+        "libtinyxml2",
+        "libui",
+        "libutils",
+    ],
+    // sistemde bulunmayan kitapliklar ikiliye gomulur
+    static_libs: [
+        "android.hardware.camera.common-V1-ndk",
+        "android.hardware.camera.device-V1-ndk",
+        "android.hardware.camera.metadata-V1-ndk",
+        "android.hardware.camera.provider-V1-ndk",
+        "android.hardware.common-V2-ndk",
+        "android.hardware.common.fmq-V1-ndk",
+        "libcamera_metadata",
+        "libjpeg",
+        "libyuv",
+        "android.hardware.camera.common@1.0-helper",
+        "libaidlcommonsupport",
+    ],
+    header_libs: ["media_plugin_headers"],
+}

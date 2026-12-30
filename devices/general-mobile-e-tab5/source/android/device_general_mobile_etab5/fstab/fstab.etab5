@@ -1,0 +1,6 @@
+# stok bolum duzeni; "cache" bolumu vendor olarak kullanilir
+/dev/block/mmcblk0p5 /system erofs ro wait,first_stage_mount
+/dev/block/mmcblk0p6 /vendor erofs ro wait,first_stage_mount
+/dev/block/mmcblk0p7 /data f2fs nodev,noatime,nosuid,discard,reserve_root=32768 latemount,wait,check,quota,formattable
+/dev/block/mmcblk0p7 /data ext4 nodev,noatime,nosuid,discard latemount,wait,check,quota,formattable
+/dev/block/zram0 none swap defaults zramsize=60%,max_comp_streams=-1

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- E-Tab 5 (MT6592, mainline kernel) icin LineageOS 22.2 mainline altyapisi -->
+<manifest>
+  <!-- Ana altyapi -->
+  <project name="LineageOS/android_device_mainline_common" path="device/mainline/common" remote="github" revision="lineage-22.2" clone-depth="1" />
+  <project name="LineageOS/android_kernel_mainline_configs" path="kernel/mainline/configs" remote="github" revision="lineage-22.2" clone-depth="1" />
+  <project name="LineageOS/android_external_mesa" path="external/mesa" remote="github" revision="lineage-22.2" clone-depth="1" />
+  <project name="LineageOS/android_hardware_mainline" path="hardware/mainline" remote="github" revision="lineage-22.2" clone-depth="1" />
+  <project name="LineageOS/android_external_linux-firmware-mainline" path="external/linux-firmware-mainline" remote="github" revision="lineage-22.2" clone-depth="1" />
+  <project name="LineageOS/android_external_tinyhal" path="external/tinyhal" remote="github" revision="lineage-22.2" clone-depth="1" />
+  <!-- Referans (32 bit Go ornegi, yalniz okumak icin) ve onun bagimliliklari -->
+  <project name="LineageOS/android_device_xiaomi_mi89xx-mainline" path="device/xiaomi/mi89xx-mainline" remote="github" revision="lineage-22.2" clone-depth="1" />
+  <project name="LineageOS/android_device_mainline_qcom-common" path="device/mainline/qcom-common" remote="github" revision="lineage-22.2" clone-depth="1" />
+  <project name="LineageOS/android_hardware_sony_timekeep" path="hardware/sony/timekeep" remote="github" revision="lineage-22.2" clone-depth="1" />
+  <project name="LineageOS/android_external_lk2nd" path="external/lk2nd" remote="github" revision="lineage-22.2" clone-depth="1" />
+</manifest>

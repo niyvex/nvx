@@ -1,0 +1,581 @@
+diff --git a/src/compiler/nir/nir.h b/src/compiler/nir/nir.h
+index cd64830..85f9103 100644
+--- a/src/compiler/nir/nir.h
++++ b/src/compiler/nir/nir.h
+@@ -4290,6 +4290,11 @@ typedef struct nir_shader_compiler_options {
+    bool support_16bit_alu;
+ 
+    unsigned max_unroll_iterations;
++
++   /** Only unroll loops that must be, because of indirect access or an
++    * explicit unroll hint. The driver unrolls the others itself.
++    */
++   bool only_forced_unroll;
+    unsigned max_unroll_iterations_aggressive;
+    unsigned max_unroll_iterations_fp64;
+ 
+diff --git a/src/compiler/nir/nir_opt_loop_unroll.c b/src/compiler/nir/nir_opt_loop_unroll.c
+index 7d56be1..22d127e 100644
+--- a/src/compiler/nir/nir_opt_loop_unroll.c
++++ b/src/compiler/nir/nir_opt_loop_unroll.c
+@@ -915,6 +915,9 @@ check_unrolling_restrictions(nir_shader *shader, nir_loop *loop)
+    if (li->force_unroll && !li->guessed_trip_count && trip_count <= max_iter)
+       return true;
+ 
++   if (shader->options->only_forced_unroll)
++      return false;
++
+    unsigned cost_limit = max_iter * LOOP_UNROLL_LIMIT;
+    unsigned cost = li->instr_cost * trip_count;
+ 
+diff --git a/src/gallium/drivers/lima/ir/gp/node.c b/src/gallium/drivers/lima/ir/gp/node.c
+index 9372d72..3cd32ef 100644
+--- a/src/gallium/drivers/lima/ir/gp/node.c
++++ b/src/gallium/drivers/lima/ir/gp/node.c
+@@ -47,7 +47,6 @@ const gpir_op_info gpir_op_infos[] = {
+    },
+    [gpir_op_select] = {
+       .name = "select",
+-      .dest_neg = true,
+       .slots = (int []) { GPIR_INSTR_SLOT_MUL0, GPIR_INSTR_SLOT_END },
+       .may_consume_two_slots = true,
+    },
+diff --git a/src/gallium/drivers/lima/ir/lima_ir.h b/src/gallium/drivers/lima/ir/lima_ir.h
+index eef815c..34df03c 100644
+--- a/src/gallium/drivers/lima/ir/lima_ir.h
++++ b/src/gallium/drivers/lima/ir/lima_ir.h
+@@ -27,6 +27,7 @@
+ #include <stdio.h>
+ #include <lima_screen.h>
+ 
++#include "util/log.h"
+ #include "nir.h"
+ 
+ #define gpir_debug(...)                \
+@@ -36,7 +37,7 @@
+    } while (0)
+ 
+ #define gpir_error(...) \
+-   fprintf(stderr, "gpir: " __VA_ARGS__)
++   mesa_loge("gpir: " __VA_ARGS__)
+ 
+ #define ppir_debug(...)                \
+    do {                                \
+@@ -45,7 +46,7 @@
+    } while (0)
+ 
+ #define ppir_error(...) \
+-   fprintf(stderr, "ppir: " __VA_ARGS__)
++   mesa_loge("ppir: " __VA_ARGS__)
+ 
+ 
+ struct ra_regs;
+diff --git a/src/gallium/drivers/lima/lima_context.c b/src/gallium/drivers/lima/lima_context.c
+index 802f308..87fbb45 100644
+--- a/src/gallium/drivers/lima/lima_context.c
++++ b/src/gallium/drivers/lima/lima_context.c
+@@ -170,6 +170,9 @@ lima_context_destroy(struct pipe_context *pctx)
+    if (ctx->gp_output)
+       lima_bo_unreference(ctx->gp_output);
+ 
++   if (ctx->id_bo)
++      lima_bo_unreference(ctx->id_bo);
++
+    _mesa_hash_table_destroy(ctx->plb_pp_stream,
+                             plb_pp_stream_delete_fn);
+ 
+diff --git a/src/gallium/drivers/lima/lima_context.h b/src/gallium/drivers/lima/lima_context.h
+index cd75366..3aca259 100644
+--- a/src/gallium/drivers/lima/lima_context.h
++++ b/src/gallium/drivers/lima/lima_context.h
+@@ -92,11 +92,14 @@ struct lima_vs_compiled_shader {
+       int num_varyings;
+       int gl_pos_idx;
+       int point_size_idx;
++      int vertex_id_attr;   /* attribute with gl_VertexID, -1 if unused */
++      int instance_id_attr; /* attribute with gl_InstanceID, -1 if unused */
+    } state;
+ };
+ 
+ struct lima_vs_uncompiled_shader {
+    struct pipe_shader_state base;
++   bool compile_failed; /* do not retry on every draw */
+    unsigned char nir_sha1[20];
+ };
+ 
+@@ -238,6 +241,7 @@ struct lima_context {
+    unsigned sample_mask;
+ 
+    unsigned min_index;
++   unsigned instance; /* current instance of an emulated instanced draw */
+    unsigned max_index;
+ 
+    #define LIMA_CTX_PLB_MIN_NUM  1
+@@ -282,6 +286,10 @@ struct lima_context {
+ 
+    unsigned index_offset;
+    struct lima_resource *index_res;
++
++   /* 0.0, 1.0, 2.0, ... source of the gl_VertexID/gl_InstanceID attributes */
++   struct lima_bo *id_bo;
++   unsigned id_count;
+ };
+ 
+ static inline struct lima_context *
+diff --git a/src/gallium/drivers/lima/lima_draw.c b/src/gallium/drivers/lima/lima_draw.c
+index e64f1e8..e084eb6 100644
+--- a/src/gallium/drivers/lima/lima_draw.c
++++ b/src/gallium/drivers/lima/lima_draw.c
+@@ -284,6 +284,34 @@ lima_pipe_format_to_attrib_type(enum pipe_format format)
+    return LIMA_ATTRIB_FLOAT;
+ }
+ 
++static int
++lima_num_attributes(struct lima_context *ctx)
++{
++   return MAX3((int)ctx->vertex_elements->num_elements,
++               ctx->vs->state.vertex_id_attr + 1,
++               ctx->vs->state.instance_id_attr + 1);
++}
++
++/* make sure id_bo holds at least count consecutive numbers */
++static void
++lima_update_id_bo(struct lima_context *ctx, unsigned count)
++{
++   if (ctx->id_bo && ctx->id_count >= count)
++      return;
++
++   if (ctx->id_bo)
++      lima_bo_unreference(ctx->id_bo); /* held by job */
++
++   ctx->id_count = MAX2(util_next_power_of_two(count), 4096);
++   ctx->id_bo = lima_bo_create(lima_screen(ctx->base.screen),
++                               ctx->id_count * sizeof(float), 0);
++   assert(ctx->id_bo);
++
++   float *id = lima_bo_map(ctx->id_bo);
++   for (unsigned i = 0; i < ctx->id_count; i++)
++      id[i] = i;
++}
++
+ static void
+ lima_pack_vs_cmd(struct lima_context *ctx, const struct pipe_draw_info *info,
+                  const struct pipe_draw_start_count_bias *draw)
+@@ -310,7 +338,7 @@ lima_pack_vs_cmd(struct lima_context *ctx, const struct pipe_draw_info *info,
+    VS_CMD_SHADER_INFO(ctx->vs->state.prefetch, ctx->vs->state.shader_size);
+ 
+    int num_outputs = ctx->vs->state.num_outputs;
+-   int num_attributes = ctx->vertex_elements->num_elements;
++   int num_attributes = lima_num_attributes(ctx);
+    VS_CMD_VARYING_ATTRIBUTE_COUNT(num_outputs, MAX2(1, num_attributes));
+ 
+    VS_CMD_UNKNOWN1();
+@@ -821,7 +849,7 @@ lima_update_gp_attribute_info(struct lima_context *ctx, const struct pipe_draw_i
+ 
+    uint32_t *attribute =
+       lima_ctx_buff_alloc(ctx, lima_ctx_buff_gp_attribute_info,
+-                          MAX2(1, ve->num_elements) * 8);
++                          MAX2(1, lima_num_attributes(ctx)) * 8);
+ 
+    int n = 0;
+    for (int i = 0; i < ve->num_elements; i++) {
+@@ -836,13 +864,43 @@ lima_update_gp_attribute_info(struct lima_context *ctx, const struct pipe_draw_i
+       lima_job_add_bo(job, LIMA_PIPE_GP, res->bo, LIMA_SUBMIT_BO_READ);
+ 
+       unsigned start = info->index_size ? (ctx->min_index + draw->index_bias) : draw->start;
++      unsigned stride = pve->src_stride;
++
++      if (pve->instance_divisor) {
++         /* constant for all vertices of the current instance */
++         start = info->start_instance + ctx->instance / pve->instance_divisor;
++         stride = 0;
++      }
++
+       attribute[n++] = res->bo->va + pvb->buffer_offset + pve->src_offset
+          + start * pve->src_stride;
+-      attribute[n++] = (pve->src_stride << 11) |
++      attribute[n++] = (stride << 11) |
+          (lima_pipe_format_to_attrib_type(pve->src_format) << 2) |
+          (util_format_get_nr_components(pve->src_format) - 1);
+    }
+ 
++   int vertex_id = ctx->vs->state.vertex_id_attr;
++   int instance_id = ctx->vs->state.instance_id_attr;
++   if (vertex_id >= 0 || instance_id >= 0) {
++      unsigned start = info->index_size ? (ctx->min_index + draw->index_bias) : draw->start;
++      unsigned count = info->index_size ? (ctx->max_index - ctx->min_index + 1) : draw->count;
++      unsigned type = (lima_pipe_format_to_attrib_type(PIPE_FORMAT_R32_FLOAT) << 2);
++
++      lima_update_id_bo(ctx, MAX2(start + count, ctx->instance + 1));
++      lima_job_add_bo(job, LIMA_PIPE_GP, ctx->id_bo, LIMA_SUBMIT_BO_READ);
++
++      if (vertex_id >= 0) {
++         attribute[vertex_id * 2] = ctx->id_bo->va + start * 4;
++         attribute[vertex_id * 2 + 1] = (4 << 11) | type;
++         n = MAX2(n, vertex_id * 2 + 2);
++      }
++      if (instance_id >= 0) {
++         attribute[instance_id * 2] = ctx->id_bo->va + ctx->instance * 4;
++         attribute[instance_id * 2 + 1] = type;
++         n = MAX2(n, instance_id * 2 + 2);
++      }
++   }
++
+    lima_dump_command_stream_print(
+       job->dump, attribute, n * 4, false, "update attribute info at va %x\n",
+       lima_ctx_buff_va(ctx, lima_ctx_buff_gp_attribute_info));
+@@ -1138,18 +1196,10 @@ lima_draw_vbo_count(struct pipe_context *pctx,
+ }
+ 
+ static void
+-lima_draw_vbo(struct pipe_context *pctx,
+-              const struct pipe_draw_info *info,
+-              unsigned drawid_offset,
+-              const struct pipe_draw_indirect_info *indirect,
+-              const struct pipe_draw_start_count_bias *draws,
+-              unsigned num_draws)
++lima_draw_vbo_instance(struct pipe_context *pctx,
++                       const struct pipe_draw_info *info,
++                       const struct pipe_draw_start_count_bias *draws)
+ {
+-   if (num_draws > 1) {
+-      util_draw_multi(pctx, info, drawid_offset, indirect, draws, num_draws);
+-      return;
+-   }
+-
+    /* check if draw mode and vertex/index count match,
+     * otherwise gp will hang */
+    if (!u_trim_pipe_prim(info->mode, (unsigned*)&draws[0].count)) {
+@@ -1207,6 +1257,29 @@ lima_draw_vbo(struct pipe_context *pctx,
+    }
+ }
+ 
++static void
++lima_draw_vbo(struct pipe_context *pctx,
++              const struct pipe_draw_info *info,
++              unsigned drawid_offset,
++              const struct pipe_draw_indirect_info *indirect,
++              const struct pipe_draw_start_count_bias *draws,
++              unsigned num_draws)
++{
++   struct lima_context *ctx = lima_context(pctx);
++
++   if (num_draws > 1) {
++      util_draw_multi(pctx, info, drawid_offset, indirect, draws, num_draws);
++      return;
++   }
++
++   /* The hardware has no instancing, draw the instances one by one */
++   for (unsigned i = 0; i < info->instance_count; i++) {
++      ctx->instance = i;
++      lima_draw_vbo_instance(pctx, info, draws);
++   }
++   ctx->instance = 0;
++}
++
+ void
+ lima_draw_init(struct lima_context *ctx)
+ {
+diff --git a/src/gallium/drivers/lima/lima_program.c b/src/gallium/drivers/lima/lima_program.c
+index ddf884a..523b1c3 100644
+--- a/src/gallium/drivers/lima/lima_program.c
++++ b/src/gallium/drivers/lima/lima_program.c
+@@ -28,6 +28,7 @@
+ 
+ #include "tgsi/tgsi_dump.h"
+ #include "compiler/nir/nir.h"
++#include "compiler/nir/nir_builder.h"
+ #include "compiler/nir/nir_serialize.h"
+ #include "nir/tgsi_to_nir.h"
+ 
+@@ -64,6 +65,7 @@ static const nir_shader_compiler_options vs_nir_options = {
+    .force_indirect_unrolling_sampler = true,
+    .lower_varying_from_uniform = true,
+    .max_unroll_iterations = 32,
++   .only_forced_unroll = true,
+    .no_integers = true,
+ };
+ 
+@@ -109,8 +111,106 @@ type_size(const struct glsl_type *type, bool bindless)
+    return glsl_count_attribute_slots(type, false);
+ }
+ 
++/* GP has no system values. Load gl_VertexID and gl_InstanceID from extra
++ * attributes behind the ones of the shader, lima_draw.c provides the data.
++ */
++static void
++lima_lower_vs_ids(nir_shader *s, struct lima_vs_compiled_shader *vs)
++{
++   nir_function_impl *impl = nir_shader_get_entrypoint(s);
++   nir_builder b = nir_builder_create(impl);
++   int num_attrs = 0;
++
++   vs->state.vertex_id_attr = -1;
++   vs->state.instance_id_attr = -1;
++
++   nir_foreach_block(block, impl) {
++      nir_foreach_instr(instr, block) {
++         if (instr->type != nir_instr_type_intrinsic)
++            continue;
++         nir_intrinsic_instr *intr = nir_instr_as_intrinsic(instr);
++         if (intr->intrinsic == nir_intrinsic_load_input)
++            num_attrs = MAX2(num_attrs, nir_intrinsic_base(intr) + 1);
++      }
++   }
++
++   nir_foreach_block(block, impl) {
++      nir_foreach_instr_safe(instr, block) {
++         if (instr->type != nir_instr_type_intrinsic)
++            continue;
++
++         nir_intrinsic_instr *intr = nir_instr_as_intrinsic(instr);
++         int *attr;
++         if (intr->intrinsic == nir_intrinsic_load_vertex_id)
++            attr = &vs->state.vertex_id_attr;
++         else if (intr->intrinsic == nir_intrinsic_load_instance_id)
++            attr = &vs->state.instance_id_attr;
++         else
++            continue;
++
++         if (*attr < 0)
++            *attr = num_attrs++;
++
++         b.cursor = nir_before_instr(instr);
++         nir_def *id = nir_load_input(&b, 1, 32, nir_imm_int(&b, 0),
++                                      .base = *attr, .component = 0,
++                                      .dest_type = nir_type_int32);
++         nir_def_replace(&intr->def, id);
++      }
++   }
++
++   nir_metadata_preserve(impl, nir_metadata_control_flow);
++}
++
++/* GP has no integer unit. nir_lower_int_to_float does not know shifts and
++ * masks, express the ones with constant operands with float arithmetic.
++ */
++static bool
++lima_lower_int_bitops_instr(nir_builder *b, nir_alu_instr *alu, void *data)
++{
++   if (alu->def.bit_size != 32 || alu->def.num_components != 1)
++      return false;
++   if (alu->op != nir_op_ishr && alu->op != nir_op_ushr &&
++       alu->op != nir_op_ishl && alu->op != nir_op_iand)
++      return false;
++
++   unsigned c = 1;
++   if (alu->op == nir_op_iand && nir_src_is_const(alu->src[0].src))
++      c = 0;
++   if (!nir_src_is_const(alu->src[c].src))
++      return false;
++   uint32_t val = nir_src_comp_as_uint(alu->src[c].src, alu->src[c].swizzle[0]);
++
++   b->cursor = nir_before_instr(&alu->instr);
++   nir_def *x = nir_i2f32(b, nir_ssa_for_alu_src(b, alu, 1 - c));
++   nir_def *res;
++
++   if (alu->op == nir_op_ishl) {
++      res = nir_fmul_imm(b, x, (double)(1u << (val & 31)));
++   } else if (alu->op != nir_op_iand) {
++      res = nir_ffloor(b, nir_fmul_imm(b, x, 1.0 / (1u << (val & 31))));
++   } else if (val == 0) {
++      res = nir_imm_float(b, 0.0f);
++   } else {
++      /* a contiguous mask: (x mod 2^hi) - (x mod 2^lo) */
++      unsigned lo = ffs(val) - 1, hi = util_last_bit(val);
++      if (hi > 23 || val != BITFIELD_RANGE(lo, hi - lo))
++         return false;
++      double h = 1u << hi, l = 1u << lo;
++      nir_def *q = nir_ffloor(b, nir_fmul_imm(b, x, 1.0 / h));
++      res = nir_fadd(b, x, nir_fmul_imm(b, q, -h));
++      if (lo)
++         res = nir_fmul_imm(b, nir_ffloor(b, nir_fmul_imm(b, res, 1.0 / l)), l);
++   }
++
++   nir_def_replace(&alu->def, nir_f2i32(b, res));
++   return true;
++}
++
+ static void
+-lima_program_optimize_vs_nir(struct nir_shader *s)
++lima_program_optimize_vs_nir(struct nir_shader *s,
++                             struct lima_vs_compiled_shader *vs,
++                             unsigned select_limit)
+ {
+    bool progress;
+ 
+@@ -122,6 +222,7 @@ lima_program_optimize_vs_nir(struct nir_shader *s)
+    NIR_PASS_V(s, lima_nir_lower_uniform_to_scalar);
+    NIR_PASS_V(s, nir_lower_io_to_scalar,
+               nir_var_shader_in|nir_var_shader_out, NULL, NULL);
++   lima_lower_vs_ids(s, vs);
+ 
+    do {
+       progress = false;
+@@ -134,7 +235,7 @@ lima_program_optimize_vs_nir(struct nir_shader *s)
+       NIR_PASS(progress, s, nir_opt_dce);
+       NIR_PASS(progress, s, nir_opt_dead_cf);
+       NIR_PASS(progress, s, nir_opt_cse);
+-      NIR_PASS(progress, s, nir_opt_peephole_select, 8, true, true);
++      NIR_PASS(progress, s, nir_opt_peephole_select, select_limit, true, true);
+       NIR_PASS(progress, s, nir_opt_algebraic);
+       NIR_PASS(progress, s, lima_nir_lower_ftrunc);
+       NIR_PASS(progress, s, nir_opt_constant_folding);
+@@ -144,6 +245,8 @@ lima_program_optimize_vs_nir(struct nir_shader *s)
+       NIR_PASS(progress, s, nir_lower_undef_to_zero);
+    } while (progress);
+ 
++   NIR_PASS_V(s, nir_shader_alu_pass, lima_lower_int_bitops_instr,
++              nir_metadata_control_flow, NULL);
+    NIR_PASS_V(s, nir_lower_int_to_float);
+    /* int_to_float pass generates ftrunc, so lower it */
+    NIR_PASS(progress, s, lima_nir_lower_ftrunc);
+@@ -489,21 +592,38 @@ lima_vs_compile_shader(struct lima_context *ctx,
+                        struct lima_vs_uncompiled_shader *uvs,
+                        struct lima_vs_compiled_shader *vs)
+ {
+-   nir_shader *nir = nir_shader_clone(vs, uvs->base.ir.nir);
++   nir_shader_compiler_options options = vs_nir_options;
++   bool ok = false;
+ 
+-   lima_program_optimize_vs_nir(nir);
++   if (uvs->compile_failed)
++      return false;
+ 
+-   if (lima_debug & LIMA_DEBUG_GP)
+-      nir_print_shader(nir, stdout);
++   /* The program memory of GP has 512 instructions. First unroll loops for
++    * speed. If that does not fit keep the loops and flatten the branches, as
++    * a branch prevents the scheduler from filling the instructions.
++    */
++   for (int small = 0; small < 2 && !ok; small++) {
++      nir_shader *nir = nir_shader_clone(vs, uvs->base.ir.nir);
++
++      memset(&vs->state, 0, sizeof(vs->state));
++      options.only_forced_unroll = small;
++      nir->options = &options;
++
++      lima_program_optimize_vs_nir(nir, vs, small ? 200 : 8);
++
++      if (lima_debug & LIMA_DEBUG_GP)
++         nir_print_shader(nir, stdout);
+ 
+-   if (!gpir_compile_nir(vs, nir, &ctx->base.debug)) {
++      ok = gpir_compile_nir(vs, nir, &ctx->base.debug);
+       ralloc_free(nir);
+-      return false;
+    }
+ 
+-   ralloc_free(nir);
++   if (!ok) {
++      mesa_loge("lima: vertex shader compile failed, its draws are skipped");
++      uvs->compile_failed = true;
++   }
+ 
+-   return true;
++   return ok;
+ }
+ 
+ static bool
+diff --git a/src/gallium/drivers/lima/lima_screen.c b/src/gallium/drivers/lima/lima_screen.c
+index 2e77969..0479ab8 100644
+--- a/src/gallium/drivers/lima/lima_screen.c
++++ b/src/gallium/drivers/lima/lima_screen.c
+@@ -74,9 +74,9 @@ lima_screen_get_name(struct pipe_screen *pscreen)
+ 
+    switch (screen->gpu_type) {
+    case DRM_LIMA_PARAM_GPU_ID_MALI400:
+-     return "Mali400";
++     return "Mali-400"; /* dashed as in the ARM driver, applications match on it */
+    case DRM_LIMA_PARAM_GPU_ID_MALI450:
+-     return "Mali450";
++     return "Mali-450";
+    }
+ 
+    return NULL;
+@@ -109,6 +109,7 @@ lima_screen_get_param(struct pipe_screen *pscreen, enum pipe_cap param)
+    case PIPE_CAP_VERTEX_COLOR_UNCLAMPED:
+    case PIPE_CAP_TEXTURE_BARRIER:
+    case PIPE_CAP_SURFACE_SAMPLE_COUNT:
++   case PIPE_CAP_VERTEX_ELEMENT_INSTANCE_DIVISOR: /* emulated in lima_draw_vbo */
+       return 1;
+ 
+    /* not clear supported */
+diff --git a/src/mesa/main/bufferobj.c b/src/mesa/main/bufferobj.c
+index 1ebbbff..e408958 100644
+--- a/src/mesa/main/bufferobj.c
++++ b/src/mesa/main/bufferobj.c
+@@ -1540,6 +1540,13 @@ _mesa_BindBuffer(GLenum target, GLuint buffer)
+ 
+    struct gl_buffer_object **bindTarget = get_buffer_target(ctx, target, false);
+    if (!bindTarget) {
++      /* Same as in glVertexAttribDivisor: unbinding from a GLES 3.0 target
++       * which a forced GLES 3.0 context does not really have is a no-op.
++       */
++      if (buffer == 0 && _mesa_is_gles3(ctx) &&
++          (target == GL_UNIFORM_BUFFER ||
++           target == GL_TRANSFORM_FEEDBACK_BUFFER))
++         return;
+       _mesa_error(ctx, GL_INVALID_ENUM, "glBindBufferARB(target %s)",
+                   _mesa_enum_to_string(target));
+       return;
+diff --git a/src/mesa/main/consts_exts.h b/src/mesa/main/consts_exts.h
+index 5359ec3..32095d0 100644
+--- a/src/mesa/main/consts_exts.h
++++ b/src/mesa/main/consts_exts.h
+@@ -567,6 +567,12 @@ struct gl_constants
+    GLuint GLSLVersion;  /**< Desktop GLSL version supported (ex: 120 = 1.20) */
+    GLuint GLSLVersionCompat;  /**< Desktop compat GLSL version supported  */
+ 
++   /**
++    * Report OpenGL ES 3.0 although the hardware lacks some of its features.
++    * Recent Chromium refuses hardware drawing in WebView without it.
++    */
++   bool ForceGLES3;
++
+    /**
+     * Changes default GLSL extension behavior from "error" to "warn".  It's out
+     * of spec, but it can make some apps work that otherwise wouldn't.
+diff --git a/src/mesa/main/varray.c b/src/mesa/main/varray.c
+index d936561..f564ca2 100644
+--- a/src/mesa/main/varray.c
++++ b/src/mesa/main/varray.c
+@@ -3111,6 +3111,11 @@ _mesa_VertexAttribDivisor(GLuint index, GLuint divisor)
+    struct gl_vertex_array_object * const vao = ctx->Array.VAO;
+ 
+    if (!ctx->Extensions.ARB_instanced_arrays) {
++      /* GLES 3.0 may be forced with MESA_GLES_VERSION_OVERRIDE on GLES 2.0
++       * hardware. Resetting the divisor to its default is then a no-op.
++       */
++      if (divisor == 0 && _mesa_is_gles3(ctx))
++         return;
+       _mesa_error(ctx, GL_INVALID_OPERATION, "glVertexAttribDivisor()");
+       return;
+    }
+diff --git a/src/mesa/main/version.c b/src/mesa/main/version.c
+index c3809bc..7acad7e 100644
+--- a/src/mesa/main/version.c
++++ b/src/mesa/main/version.c
+@@ -556,7 +556,7 @@ compute_version_es2(const struct gl_extensions *extensions,
+       return 32;
+    } else if (ver_3_1) {
+       return 31;
+-   } else if (ver_3_0) {
++   } else if (ver_3_0 || (ver_2_0 && consts->ForceGLES3)) {
+       return 30;
+    } else if (ver_2_0) {
+       return 20;
+diff --git a/src/mesa/state_tracker/st_extensions.c b/src/mesa/state_tracker/st_extensions.c
+index 6a0d84c..7b542b3 100644
+--- a/src/mesa/state_tracker/st_extensions.c
++++ b/src/mesa/state_tracker/st_extensions.c
+@@ -115,6 +115,9 @@ void st_init_limits(struct pipe_screen *screen,
+    bool can_ubo = true;
+    int temp;
+ 
++   const char *name = screen->get_name(screen);
++   c->ForceGLES3 = name && (!strcmp(name, "Mali-400") || !strcmp(name, "Mali-450"));
++
+    c->MaxTextureSize = screen->get_param(screen, PIPE_CAP_MAX_TEXTURE_2D_SIZE);
+    c->MaxTextureSize = MIN2(c->MaxTextureSize, 1 << (MAX_TEXTURE_LEVELS - 1));
+    c->MaxTextureMbytes = MAX2(c->MaxTextureMbytes,

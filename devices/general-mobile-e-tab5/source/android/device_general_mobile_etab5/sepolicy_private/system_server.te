@@ -1,0 +1,2 @@
+# Ag cekirdegi modul istegi; gerekli her sey zaten yuklu
+dontaudit system_server self:capability sys_module;

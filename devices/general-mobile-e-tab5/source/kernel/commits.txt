@@ -1,0 +1,82 @@
+# E-Tab 5 kernel changes on top of Linux 7.3.10 (673301e2c542), oldest first. commit | author | subject
+29d4581c20 | Furkan Sonkaya | ARM: mediatek: enable GPT timer init for MT6592
+e2f3417989 | Furkan Sonkaya | clk: mediatek: add MT6592 clock driver
+95a22967e1 | Furkan Sonkaya | phy: mediatek: tphy: add MT6592 USB2 device-mode support
+fcedcc0e95 | Furkan Sonkaya | mmc: mtk-sd: allow probing without pinctrl states
+0bfbb2c8f9 | Furkan Sonkaya | ARM: dts: mediatek: update MT6592 SoC dtsi with clocks, IRQs, USB, and MMC
+22a47c7436 | Furkan Sonkaya | ARM: dts: mediatek: add General Mobile E-Tab 5 board device tree
+4d877f22b2 | Furkan Sonkaya | ARM: mediatek: add MT6592 dual-cluster 8-core SMP support
+4067a1b49b | Furkan Sonkaya | ARM: dts: mediatek: enable 8-core dual-cluster SMP on MT6592
+28255d178d | Furkan Sonkaya | ARM: dts: mediatek: expose full 2 GiB RAM on General Mobile E-Tab 5
+d8eb94dcf3 | Furkan Sonkaya | clk: mediatek: mt6592: pass device pointer to mtk_clk_register_plls
+f8b6f31bfc | Furkan Sonkaya | pinctrl: mediatek: add MT6592 pinctrl, GPIO, and EINT driver
+0ffdeef8ad | Furkan Sonkaya | ARM: dts: mediatek: add MT6592 pinctrl and pinmux nodes
+de24489bf5 | Furkan Sonkaya | phy: mediatek: tphy: fix MT6592 slew rate ref clock to 26 MHz
+78c437711c | Furkan Sonkaya | clk: mediatek: mt6592: modernize to mtk_clk_simple_probe and add infracfg resets
+93dcd44042 | Furkan Sonkaya | Revert "mmc: mtk-sd: allow probing without pinctrl states"
+138a32190d | Furkan Sonkaya | regmap: i2c: honor adapter max_comb_2nd_msg_len quirk
+7605badea7 | Furkan Sonkaya | soc: mediatek: pmic-wrap: add MT6592 support
+6ca1e70fe7 | Furkan Sonkaya | Input: wacom_i2c - add Device Tree and optional reset-gpios support
+a046693c3a | Furkan Sonkaya | ARM: dts: mediatek: mt6592: add infracfg resets, pwrap, and mmc0 pinmux
+247280d0ae | Furkan Sonkaya | ARM: dts: mediatek: etab5: enable PMIC, I2C, FT5606 touch, Wacom pen, and mmc0 pinctrl
+749db45e2c | Furkan Sonkaya | clk: mediatek: mt6592: expose pericfg reset controller
+af5ecbe11c | Furkan Sonkaya | thermal/drivers/mediatek/auxadc_thermal: add MT6592 support
+c5915fcb1f | Furkan Sonkaya | ARM: dts: mediatek: mt6592: add efuse, auxadc, and thermal sensor nodes
+526813d7ba | Furkan Sonkaya | ARM: dts: mediatek: etab5: enable bq24196 charger and PMIC ADC battery
+9d6dd81697 | niyvex | E-Tab 5: RAM boot, Wi-Fi, BT, ses, ekran, cpufreq, thermal (7.4 calismasindan tasindi)
+ff69e27c98 | niyvex | 7.3 uyarlamasi: cfg80211 anahtar turu, drm_warn_ratelimited, Makefile
+15b2e10ca5 | niyvex | wlan gen2: NVRAM yokken 5 GHz bandini ac
+1bf03bbb4a | niyvex | ses: dijital mikrofonla kayit (VUL, IRQ2)
+97647c284a | niyvex | ANDROID: usb: gadget: configfs uevent (ACK android-mainline'dan)
+f4f24224fd | niyvex | uevent: configfs disi gadget'ta hazirlanmamis isi kuyruga atma
+a5bcbd6c0a | niyvex | lkdrm: Android RGBA siralari; dts: USB'den acilis (cma=256M)
+746275eb1d | niyvex | etab5: gerilimden yaklasik pil yuzdesi
+c40e778684 | niyvex | etab5: ekran altindaki tuslar (touch-overlay), stok pil egrisi
+c75054c8fd | niyvex | wmt: WMT_SOC.cfg'yi /vendor/firmware altindan oku
+3f1865d018 | niyvex | wmt: modul iken EMI bellegini cihaz agacindan bul
+627723878d | niyvex | etab5: ses tuslari ve lkdrm renk sirasi
+82178d43a3 | niyvex | etab5: NBD acilisinda SELinux kati mod ve denetim kaydi
+57a106acf4 | niyvex | etab5: sarj kablosu takiliyken kapanma takilmasi
+f117038aa0 | niyvex | etab5: mikrofon tek kanal, 50 Hz suzgec, 48 kHz kapali
+3f7f27b5f9 | niyvex | etab5: ses kesmesi kalici kapanmasin, AFE yazmaclari kilitli
+b8753375e0 | niyvex | nbd: uykuya geciste disk baglantisi kopmasin
+89ee792c72 | niyvex | mtk stpbt: beklenmeyen komut yanitlarini ust katmana verme
+dad41c233f | niyvex | mtk stpbt, wmt: Sniff Subrating reddi ve WMT_SOC.cfg
+7cb8a3a01a | niyvex | edt-ft5x06: kapanirken yongayi resette tut ve gucunu kes
+a3953e55a7 | niyvex | mtk wlan: Bluetooth muzigi calarken tek kalan arka plan taramasini ertele
+5186623dff | niyvex | mtk wlan: ertelenen taramada gecis araligini 8-13 sn'ye daralt
+4f5f6f1d90 | niyvex | etab5: kurtarma icin RAM deneme DT'si, eMMC kapali
+a11972fddc | niyvex | etab5: kurtarma denemesi icin salt okunur eMMC ve DT
+90e8713e99 | niyvex | watchdog: mtk: MT6592'de onyukleyicinin actigi bekciyi durdur
+65492c173e | niyvex | etab5: kurtarma kerneli icin eMMC yazma izin listesi ve DT
+905f9c99fa | niyvex | etab5: kurtarma kernelinde BOOT, system, vendor ve data yazilabilir
+c8f51f43e7 | niyvex | usb: musb: gadget: istek kuyruga girmeden gelen paketi silme
+62635f17df | niyvex | etab5: kurtarmaya yeniden baslatma, sessiz ve hizli acilis
+a5af7dc797 | niyvex | ARM: dts: mediatek: etab5: add device tree for the installed Android
+2d2d942c39 | niyvex | ARM: boot: take only the ramdisk location from the vendor bootloader's ATAGs
+2fc5673bea | niyvex | ARM: boot: also take androidboot.serialno from the vendor bootloader
+d188949c38 | niyvex | drm/mt6592-lk: use four overlay layers through the M4U
+284c122f68 | niyvex | watchdog: mtk_wdt: add always_on so that the kernel feeds it
+51e4f0f457 | niyvex | usb: gadget: android: stay awake while a host is active
+9e996c22f3 | niyvex | ARM: dts: mediatek: etab5: add accelerometer, enable the watchdog
+5a85240c98 | niyvex | drm/mt6592-lk: keep a single layer by default
+5ae31c458f | niyvex | wlan_gen2: use maximum power save while Bluetooth music plays
+6cd72ee5ad | niyvex | power: supply: generic-adc-battery: estimate the percentage with load and charge in mind
+308e93d340 | niyvex | drm/lkdrm: stop DSI and cut the panel supply while the screen is off
+6465c09733 | niyvex | ARM: dts: mt6592: mark the arch timer always-on
+7b72417af7 | niyvex | cpufreq: mediatek: use the lowest clock and voltage in suspend
+6b01c1883f | niyvex | power: supply: add MT6323 charger type detection
+f28d149e44 | niyvex | power: supply: generic-adc-battery: follow the charger input current
+165d09e5e8 | niyvex | power: supply: bq24190: do not set the input current limit during suspend
+936554e3e9 | niyvex | wlan gen2: baglanti yokken taramayi erteleme (muzik calarken Wi-Fi acilinca baglanmiyordu)
+4a8ff7ac3e | niyvex | ARM: atags_to_fdt: onyukleyicinin kapaliyken sarj kipini Android'e ilet
+ab182c4248 | niyvex | mt6592-audio: kulaklik jaki (GPIO168): fis takiliyken yukselteci kapat, SW_HEADPHONE_INSERT bildir
+46be6a5268 | niyvex | mt6592-audio: fis takiliyken sesi jaka bagla (GPIO121, stok Switch_Headset_In)
+f4c56da82b | niyvex | drm/tiny: mt6592-lkdrm: limit GPU requests so scanout is not starved
+2e0ac5bc95 | niyvex | etab5: nvx0.10 (mt6592-cam, home charging LED, FULL sync, wifi alert cleanup)
+4b6d491464 | niyvex | etab5: fix camera ISP IRQ storm/SMI gating and keep home LED off while screen is on
+a8574dd193 | niyvex | etab5: fix s2idle Watchdog (WFI cpuidle tick_freeze) and lkdrm tearing
+d9ea683cb0 | niyvex | etab5: nvx1.2 - cpuidle states[1] for s2idle tick_freeze, keep SMI bit15 on, max_load=140
+40052e8663 | niyvex | etab5: nvx1.3 - vendor SMI/RDMA WUXGA FIFO+Ultra init and GPU_SMI_L1_LIMIT_4 (0 tearing)
+(patch, not yet committed) | niyvex | etab5: keep the battery percentage over a reboot in spare RTC bits (nvx1.7)
+(patch, not yet committed) | niyvex | drm/tiny: mt6592-lkdrm: vendor default GPU limit, low limit only after an underrun (nvx1)

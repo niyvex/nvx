@@ -1,0 +1,16 @@
+allow hal_light_default sysfs_gpu:dir search;
+allow hal_light_default vendor_sysfs_backlight:file rw_file_perms;
+
+get_prop(hal_usb_gadget_default, usb_control_prop)
+r_dir_file(hal_usb_gadget_default, vendor_sysfs_udc)
+allow hal_usb_gadget_default functionfs:dir { watch watch_reads };
+
+# init.etab5.rc: parlaklik dosyasinin sahibi "system" yapilir
+allow vendor_init vendor_sysfs_backlight:dir r_dir_perms;
+allow vendor_init vendor_sysfs_backlight:lnk_file r_file_perms;
+allow vendor_init vendor_sysfs_backlight:file { getattr setattr };
+allow vendor_init sysfs_gpu:dir search;
+
+# Ivmeolcer: /sys/bus/iio/devices altindaki baglar ve okuma dosyalari
+r_dir_file(hal_sensors_default, sysfs_iio_accel)
+allow hal_sensors_default sysfs:dir r_dir_perms;

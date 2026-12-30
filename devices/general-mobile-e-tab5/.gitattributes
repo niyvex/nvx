@@ -1,0 +1,2 @@
+# read by nvx.sh on Linux as well: keep LF
+*.txt text eol=lf

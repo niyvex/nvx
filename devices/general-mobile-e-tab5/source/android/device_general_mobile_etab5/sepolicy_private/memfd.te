@@ -1,0 +1,10 @@
+# Paylasilan bellek ashmem yerine memfd: ureten alanin *_tmpfs turunu karsi taraf da acabilmeli
+typeattribute audioserver_tmpfs mlstrustedobject;
+typeattribute mediaserver_tmpfs mlstrustedobject;
+typeattribute cameraserver_tmpfs mlstrustedobject;
+
+allow { audioserver mediaserver mediaextractor surfaceflinger } { appdomain_tmpfs system_server_tmpfs }:file { getattr map read write };
+allow { appdomain -isolated_app_all system_server audioserver mediaextractor } mediaserver_tmpfs:file { getattr map read write };
+allow { appdomain -isolated_app_all system_server } cameraserver_tmpfs:file { getattr map read write };
+allow { mediaserver system_server } { audioserver_tmpfs mediaextractor_tmpfs }:file { getattr map read write };
+allow cameraserver tmpfs:file { getattr map read write };

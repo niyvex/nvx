@@ -1,0 +1,470 @@
+UYARI: klasör yolu çok uzun. Paketi C:\etab5 gibi kısa bir klasöre çıkar.	WARNING: the folder path is too long. Extract the package to a short folder such as C:\etab5.
+Devam için Enter...	Press Enter to continue...
+Devam etmek için evet yaz	Type yes to continue
+vazgeçildi, tablete hiçbir şey yazılmadı	cancelled, nothing was written to the tablet
+paket eksik ya da bozuk; yeniden indir, kurma	the package is incomplete or corrupt; download it again, do not install it
+adb bulunamadı. platform-tools'u https://developer.android.com/tools/releases/platform-tools adresinden indirip C:\platform-tools klasörüne aç.	adb was not found. Download platform-tools from https://developer.android.com/tools/releases/platform-tools and extract it to C:\platform-tools.
+Tablet görünmüyor. Kabloyu ve portu dene. TWRP'yi tuşla aç: tablet kapalıyken Ses Açma basılı + Güç.	The tablet is not visible. Try another cable or port. To open TWRP with the buttons: with the tablet off, hold Volume Up + Power.
+Aygıt Yöneticisi'nde sarı ünlemli bir aygıt varsa sürücü eksik: README, 'Windows sürücüsü'.	If Device Manager shows a device with a yellow exclamation mark, a driver is missing: see README, 'Windows sürücüsü' (Windows driver).
+Birden fazla cihaz bağlı. Yalnız E-Tab 5'i takılı bırak.	More than one device is connected. Leave only the E-Tab 5 plugged in.
+Tabletin ekranındaki USB hata ayıklama izin sorusunu onayla.	Accept the USB debugging question on the tablet's screen.
+Bağlantı takıldı, yeniden kuruluyor.	The connection is stuck, reconnecting.
+TWRP USB bağlantısının oturması bekleniyor (en çok 25 sn)...	Waiting for the TWRP USB connection to settle (up to 25 s)...
+TWRP bağlantısı kararlı değil	the TWRP connection is not stable
+Tablet zaten kurtarma modunda.	The tablet is already in recovery mode.
+TWRP açılmadı, tablete hiçbir şey yazılmadı. Tableti kapat, Ses Açma basılı + Güç ile TWRP'yi elle aç, sonra yeniden dene. TWRP hiç kurulmadıysa menüden 6 > 8'i seç.	TWRP did not open, nothing was written to the tablet. Turn the tablet off, open TWRP yourself with Volume Up + Power, then try again. If TWRP was never installed, choose 6 > 8 in the menu.
+tablet sideload bekliyor; TWRP ekranında iptal edip yeniden dene	the tablet is waiting for a sideload; cancel it on the TWRP screen and try again
+Tablet bekleniyor (en çok 3 dakika)...	Waiting for the tablet (up to 3 minutes)...
+TWRP görünmedi, tablete hiçbir şey yazılmadı	TWRP did not appear, nothing was written to the tablet
+yardımcı betik kopyalanamadı	the helper script could not be copied
+tablet denetimi yarım kaldı	the tablet check did not finish
+önyükleyici (lk) sınanan sürüm değil (öğretmen modeli ya da başka ROM olabilir). Yeni Android'in açılacağı bilinmiyor, bu yüzden duruldu. Hiçbir şey yazılmadı.	the bootloader (lk) is not the tested version (it may be a teacher model or have another ROM). It is not known whether the new Android would boot, so this stopped here. Nothing was written.
+UYARI: pil düzeyi okunamadı; en az %40 olduğundan emin ol.	WARNING: the battery level could not be read; make sure it is at least 40%.
+Tablet uygun: TWRP, bölüm düzeni ve önyükleyici doğru.	The tablet is suitable: TWRP, partition layout and bootloader are correct.
+Bağlantı koptu, iş tablette sürüyor. Kabloya dokunma, yeniden bağlanılıyor...	The connection dropped, the job continues on the tablet. Do not touch the cable, reconnecting...
+Yedek: diskin başı	Backup: start of the disk
+yedek tabletle aynı değil (ilk 80 MB)	the backup does not match the tablet (first 80 MB)
+Yeniden deneniyor...	Trying again...
+UYARI: ilk80MB.bin bu tabletin seri numarasını ve Wi-Fi ayarını içerir. Kimseyle paylaşma, başka tablete yazma.	WARNING: ilk80MB.bin contains this tablet's serial number and Wi-Fi calibration. Do not share it with anyone or write it to another tablet.
+KURU ÇALIŞTIRMA: tablete dokunulmadı. Yapılacaklar:	DRY RUN: the tablet was not touched. What will be done:
+Tablet yeniden başlatılamadı; TWRP'de Reboot > System'e dokun.	The tablet could not be restarted; tap Reboot > System in TWRP.
+TWRP kopyalanıyor	Copying TWRP
+TWRP yazılıyor	Writing TWRP
+TWRP yazılamadı. Tableti KAPATMA; çalışan TWRP bellekte, yeniden dene.	TWRP could not be written. Do NOT turn the tablet off; the running TWRP is in memory, try again.
+yeni TWRP açılmadı. Android'e ve verilere dokunulmadı. Tableti kapat, Ses Açma basılı + Güç ile TWRP'yi aç ve yeniden dene.	the new TWRP did not open. Android and your data were not touched. Turn the tablet off, open TWRP with Volume Up + Power and try again.
+Paket açılıyor (yalnız Wi-Fi/Bluetooth dosyaları alınır)	Opening the package (only the Wi-Fi/Bluetooth files are taken)
+paket kısa	the package is too short
+paketten çıkan dosyaların SHA-256'sı tutmadı	the SHA-256 of the files taken from the package does not match
+Wi-Fi/Bluetooth dosyaları hazır.	The Wi-Fi/Bluetooth files are ready.
+tablete dosya kopyalanamadı	a file could not be copied to the tablet
+Wi-Fi/Bluetooth dosyaları tabletin kendisinden alındı.	The Wi-Fi/Bluetooth files were taken from the tablet itself.
+Dosyalar tabletten alınamadı.	The files could not be taken from the tablet.
+İndirmek için Enter, indirdiysen dosyanın tam yolunu yaz, vazgeçmek için h	Press Enter to download it, type the full path if you already have it, or type h to cancel
+Wi-Fi/Bluetooth dosyaları olmadan kurulum başlatılmadı	the installation was not started without the Wi-Fi/Bluetooth files
+Wi-Fi/Bluetooth dosyaları EBA paketinden alındı.	The Wi-Fi/Bluetooth files were taken from the EBA package.
+Wi-Fi/Bluetooth dosyaları yerine konuyor	Installing the Wi-Fi/Bluetooth files
+Yeni BOOT'a Magisk işleniyor (henüz yazılmaz)	Adding Magisk to the new BOOT (not written yet)
+Magisk kopyalanıyor	Copying Magisk
+Android kuruluyor	Installing Android
+Magisk'li BOOT yazılıyor	Writing the BOOT with Magisk
+yedek alınmamıştı (--no-backup)	no backup was made (--no-backup)
+eski sistem geri yazılamadı: tablete ulaşılamadı	the old system could not be written back: the tablet could not be reached
+Android'in açılması bekleniyor (en çok 5 dakika). USB hata ayıklama kapalıysa bilgisayardan görülemez.	Waiting for Android to start (up to 5 minutes). If USB debugging is off, the computer cannot see it.
+Tablet bilgisayardan görülemedi; ekranda Android'in açıldığını denetle.	The computer could not see the tablet; check on its screen that Android starts.
+UYARI: Android açıldı ama Magisk çalışmıyor. Menüden 2'yi (Magisk ekle) seç; tamamlanana kadar tableti yeniden başlatma.	WARNING: Android started but Magisk is not working. Choose 2 (Add Magisk) in the menu; do not restart the tablet until it is done.
+Android açıldı; verilerin, hesapların ve uygulamaların yerinde.	Android started; your data, accounts and apps are in place.
+ANDROID AÇILMADI	ANDROID DID NOT START
+Verilerin duruyor. Eski sisteme veriler silinmeden dönmek için: menü 5 Geri dönüş > yedek	Your data is still there. To go back to the old system without losing data: menu 5 Go back > backup
+1/6 Paket denetimi	1/6 Package check
+alınmayacak	none
+3/6 TWRP'ye geçiş; cihaz, sürüm, önyükleyici ve pil denetimi	3/6 Switch to TWRP; check the device, version, bootloader and battery
+5/6 ZIP /data içine kopyalanır (1,1 GB boş yer gerekir); Magisk kuruluysa yeni BOOT'a önceden işlenir	5/6 The ZIP is copied to /data (1.1 GB of free space is needed); if Magisk is installed, it is added to the new BOOT first
+6/6 system (p5), vendor (p6) ve BOOT (p8) yazılır, geri okunur; hata olursa eski sistem yedekten geri yazılır	6/6 system (p5), vendor (p6) and BOOT (p8) are written and read back; on an error the old system is restored from the backup
+Dokunulmayanlar: uygulamalar, hesaplar, dosyalar, Google uygulamaları (Magisk modülü), TWRP, preloader, lk, NVRAM, PRO_INFO, PROTECT	Not touched: apps, accounts, files, Google apps (Magisk module), TWRP, preloader, lk, NVRAM, PRO_INFO, PROTECT
+3/6 TWRP'ye geçiş; cihaz, bölüm düzeni, önyükleyici ve pil denetimi	3/6 Switch to TWRP; check the device, partition layout, bootloader and battery
+6/6 system (p5), vendor (p6), en son BOOT (p8) yazılır ve geri okunur; tablet yeniden başlar	6/6 system (p5), vendor (p6) and finally BOOT (p8) are written and read back; the tablet restarts
+Dokunulmayanlar: preloader, lk, NVRAM, PRO_INFO, PROTECT	Not touched: preloader, lk, NVRAM, PRO_INFO, PROTECT
+UYARI: yedek olmadan hata olursa eski sisteme dönülemez.	WARNING: without a backup you cannot go back to the old system if something fails.
+UYARI: Magisk kaldırılacak; Google uygulamaları da çalışmaz, Google hesabı tabletten düşebilir.	WARNING: Magisk will be removed; the Google apps will stop working too and the Google account may drop off the tablet.
+tablette bu projenin Android'i kurulu değil; güncelleme değil Kur seçilmeli. Hiçbir şey yazılmadı.	this project's Android is not installed on the tablet; choose Install, not update. Nothing was written.
+tabletteki sürüm (kur0.1) başka bir sertifikayla imzalı; veriler korunarak geçilemez. Dosyalarını bilgisayara al ve Kur'u seç. Hiçbir şey yazılmadı.	the version on the tablet (kur0.1) is signed with another certificate; it cannot be updated while keeping your data. Copy your files to the computer and choose Install. Nothing was written.
+Magisk dosyası olmadan güncellenmez (Google uygulamaları çalışmaz). Hiçbir şey yazılmadı.	the update cannot run without the Magisk file (the Google apps would not work). Nothing was written.
+tablete hiçbir şey yazılmadı	nothing was written to the tablet
+yedek alınamadı, tablete hiçbir şey yazılmadı	the backup could not be made, nothing was written to the tablet
+Atlandı (--no-backup).	Skipped (--no-backup).
+5/6 Hazırlık	5/6 Preparation
+/data biçimleniyor (7-12 dakika ilerleme görünmez)	Formatting /data (no progress is shown for 7-12 minutes)
+tablette yer hazırlanamadı	space could not be prepared on the tablet
+ZIP kopyalanıyor	Copying the ZIP
+Magisk yeni BOOT'a işlenemedi. Sistem değişmedi; tablet eski haliyle açılıyor.	Magisk could not be added to the new BOOT. The system was not changed; the tablet starts as before.
+Güncelleme tamamlanamadı; eski sistem yedekten geri yazılıyor, veriler korunur. Kabloyu çekme.	The update could not be completed; the old system is being restored from the backup, your data is kept. Do not unplug the cable.
+GÜNCELLENEMEDİ, ESKİ SİSTEM GERİ YAZILDI	THE UPDATE FAILED, THE OLD SYSTEM WAS RESTORED
+Tablet eski sürümüyle açılıyor; veriler yerinde.	The tablet is starting with its old version; your data is in place.
+GÜNCELLEME BİTMEDİ	THE UPDATE DID NOT FINISH
+Tableti KAPATMA ve yeniden başlatma: TWRP açık ve çalışıyor. Veriler duruyor.	Do NOT turn off or restart the tablet: TWRP is open and working. Your data is still there.
+KURULUM BİTMEDİ	THE INSTALLATION DID NOT FINISH
+Tableti KAPATMA ve yeniden başlatma: TWRP açık ve çalışıyor.	Do NOT turn off or restart the tablet: TWRP is open and working.
+Önce menüden yeniden Kur'u dene. Olmazsa Geri dönüş > yedeğe dön.	First try Install in the menu again. If that fails, Go back > to the backup.
+Tablet kapanırsa: kapalıyken Ses Açma basılı + Güç yine TWRP'yi açar.	If the tablet turns off: with it off, Volume Up + Power opens TWRP again.
+KURULUM TAMAMLANDI, KABLOYU ÇEKEBİLİRSİN	THE INSTALLATION IS COMPLETE, YOU CAN UNPLUG THE CABLE
+Tablet yeniden başlıyor. İlk açılış birkaç dakika sürebilir.	The tablet is restarting. The first start can take a few minutes.
+Magisk ya da Google uygulamaları istersen: ilk kurulum ekranlarını bitir, USB hata ayıklamayı aç, menüden seç.	If you want Magisk or the Google apps: finish the first setup screens, turn on USB debugging, then choose them in the menu.
+Açılmazsa: tableti kapat, Ses Açma basılı + Güç ile TWRP'yi aç, menüden Geri dönüş'ü seç.	If it does not start: turn the tablet off, open TWRP with Volume Up + Power, and choose Go back in the menu.
+TWRP'ye geçiş ve denetim	Switch to TWRP and check
+Yeni TWRP bir sonraki açılışta gelir (TWRP'de Reboot > Recovery).	The new TWRP is used from the next start (Reboot > Recovery in TWRP).
+Windows'ta eksik bir ayar var (bir kez yapılır): tablet için Windows'un kendi seri sürücüsü seçilecek.	A setting is missing in Windows (needed once): Windows' own serial driver will be selected for the tablet.
+Bir şey indirilmez. Windows 'Bu uygulamanın değişiklik yapmasına izin veriyor musunuz?' diye sorunca Evet de.	Nothing is downloaded. When Windows asks 'Do you want to allow this app to make changes to your device?', choose Yes.
+Tabletin açılması bekleniyor...	Waiting for the tablet to start...
+tablet Android'e dönmedi	the tablet did not return to Android
+yönetici izni verilmedi, sürücü ayarlanmadı. Tablete hiçbir şey yazılmadı.	administrator permission was not given, the driver was not set. Nothing was written to the tablet.
+sürücü ayarlanamadı. Tablete hiçbir şey yazılmadı. Android açılınca aynı adımı yeniden seç.	the driver could not be set. Nothing was written to the tablet. When Android has started, choose the same step again.
+Sürücü hazır. Başka bir USB girişine takarsan bu adım bir kez daha istenebilir.	The driver is ready. If you use another USB port, this step may be asked once more.
+Android'in açılmasını bekle; tableti bir kez daha yeniden başlatman istenecek.	Wait for Android to start; you will be asked to restart the tablet once more.
+TWRP'nin ilk yazılışı: yalnız stok Android 4.4.2 yazılımlı E-Tab 5 içindir. Android'e ve verilere dokunulmaz.	Writing TWRP for the first time: only for an E-Tab 5 with the stock Android 4.4.2 software. Android and your data are not touched.
+Tablet bağlı: betik onu kendisi yeniden başlatacak, tuşa basman gerekmiyor.	The tablet is connected: the script will restart it by itself, you do not need to press any button.
+Tablette USB hata ayıklama kapalı görünüyor. Sorun değil, bu adım onsuz da yapılır: tableti birazdan sen yeniden başlatacaksın. Kablo takılı kalsın.	USB debugging seems to be off on the tablet. That is fine, this step works without it: you will restart the tablet yourself in a moment. Keep the cable plugged in.
+DENETİM: tabletten yalnız okunur, hiçbir şey yazılmaz. Sonunda tablet yeniden başlar.	CHECK: the tablet is only read, nothing is written. The tablet restarts at the end.
+Tablet açıldı. TWRP henüz yoksa menüden 9'u seç.	The tablet has started. If it does not have TWRP yet, choose 9 in the menu.
+Android açılınca, TWRP henüz yoksa menüden 9'u seç.	When Android has started, choose 9 in the menu if the tablet does not have TWRP yet.
+TWRP adımı tamam. Android'in açılması bekleniyor (en çok 4 dakika), sonra TWRP'ye geçilecek. Bağlantının bu sırada kopup gelmesi normaldir.	The TWRP step is done. Waiting for Android to start (up to 4 minutes), then switching to TWRP. It is normal for the connection to drop and come back meanwhile.
+TWRP HAZIR VE AÇIK	TWRP IS READY AND OPEN
+Kabloyu çıkarma. Kurulum için menüden 1'i (Tam kurulum) seç.	Do not unplug the cable. To install, choose 1 (Full installation) in the menu.
+TWRP kendiliğinden açılamadı; elle aç.	TWRP could not be opened automatically; open it yourself.
+TWRP YAZILDI	TWRP WAS WRITTEN
+Şimdi TWRP'yi elle aç:	Now open TWRP yourself:
+1. Android açılınca tableti kendi menüsünden kapat, kabloyu çek.	1. When Android has started, turn the tablet off from its own menu and unplug the cable.
+2. Ses Açma basılı + Güç ile TWRP'yi aç.	2. Open TWRP with Volume Up + Power.
+3. Kabloyu tak, menüden 1'i (Tam kurulum) seç.	3. Plug in the cable and choose 1 (Full installation) in the menu.
+pakette bu dosyanın bilgisi yok	the package has no information about this file
+indirilemedi. İnternet bağlantısını denetle ya da dosyayı bu adresten kendin indirip indirilen klasörüne koy.	the download failed. Check your internet connection, or download the file from this address yourself and put it in the indirilen folder.
+indirilen dosyanın SHA-256'sı tutmadı, kullanılmadı	the SHA-256 of the downloaded file does not match, it was not used
+Android bekleniyor (en çok 10 dakika). Gelmezse tablette USB hata ayıklama kapalıdır:	Waiting for Android (up to 10 minutes). If it does not appear, USB debugging is off on the tablet:
+Ayarlar > Tablet hakkında > Derleme numarasına 7 kez dokun; Sistem > Geliştirici seçenekleri > USB hata ayıklama; çıkan soruyu onayla.	Settings > About tablet > tap Build number 7 times; System > Developer options > USB debugging; accept the question that appears.
+Android'e bağlanılamadı	could not connect to Android
+Android açılışı bitmedi	Android did not finish starting
+tablette bu projenin Android'i (nvx) çalışmıyor	this project's Android (nvx) is not running on the tablet
+Magisk 1/4 Paket ve dosya	Magisk 1/4 Package and file
+TWRP'de yalnız BOOT (p8) Magisk'in kendi betiğiyle yamalanır, yazılır, geri okunur	In TWRP only BOOT (p8) is patched with Magisk's own script, written and read back
+Android açılınca Magisk uygulaması kurulur; veriler korunur	When Android has started, the Magisk app is installed; your data is kept
+Magisk 2/4 Onay	Magisk 2/4 Confirmation
+Tablete root (Magisk) eklenir. Veriler korunur, yalnız BOOT yazılır. Root, bankacılık gibi bazı uygulamaları çalıştırmayabilir.	Root (Magisk) is added to the tablet. Your data is kept, only BOOT is written. Some apps, such as banking apps, may not work with root.
+Magisk 3/4 BOOT	Magisk 3/4 BOOT
+önce menüden Android 15'i kur	install Android 15 from the menu first
+BOOT yamalanıyor	Patching BOOT
+Magisk eklenemedi. Tableti KAPATMA; yeniden dene ya da menüden 4'ü (Yalnız sistemi güncelle) seçip BOOT'u yeniden yaz.	Magisk could not be added. Do NOT turn the tablet off; try again, or choose 4 (Update only the system) in the menu to write BOOT again.
+Magisk 4/4 Uygulama	Magisk 4/4 App
+Magisk uygulaması kurulamadı	the Magisk app could not be installed
+Android açıldı ama Magisk çalışmıyor	Android started but Magisk is not working
+MAGISK KURULDU	MAGISK IS INSTALLED
+Tablette Magisk uygulamasını bir kez aç: bildirim sorusuna izin ver, 'Ek kurulum gerekli' çıkarsa iptal et.	Open the Magisk app on the tablet once: allow notifications, and cancel if 'Requires Additional Setup' appears.
+Google uygulamalarını kurmayacaksan ya da kurulumu bittiyse Kabuk iznini kapatman önerilir: Magisk > solda Süper kullanıcı > Kabuk (Shell) anahtarı.	If you will not install the Google apps, or have finished installing them, it is best to turn off the Shell permission: Magisk > Superuser on the left > Shell switch.
+Magisk'i kaldırmak için README'deki 'Kaldırma' satırına bak.	To remove Magisk, see the 'Kaldırma' (Removal) line in the README.
+Tablette Magisk uygulamasını aç: 1) Bildirim sorusuna izin ver. 2) 'Ek kurulum gerekli' çıkarsa iptal et. 3) Solda 'Süper kullanıcı'ya, sonra sol üstteki + işaretine dokun, 'Kabuk' (Shell) satırını seçip izin ver. Listede kapalı duruyorsa ve açınca algılanmazsa kaydı silip + ile yeniden ekle.	Open the Magisk app on the tablet: 1) Allow notifications. 2) If 'Requires Additional Setup' appears, cancel it. 3) Tap 'Superuser' on the left, then the + sign at the top left, choose the 'Shell' row and allow it. If it is listed as off and turning it on is not detected, delete the entry and add it again with +.
+Ekran 1 dakikada kapanır; kapanırsa Güç'e basıp devam et.	The screen turns off after 1 minute; if it does, press Power and continue.
+Betik izni görünce kendiliğinden sürer; iş bitince izni kapatman hatırlatılır.	The script continues by itself when it sees the permission; you will be reminded to turn it off at the end.
+Kabuk (Shell) izni henüz görünmüyor. Yeniden beklemek için Enter, çıkmak için h	The Shell permission is not visible yet. Press Enter to keep waiting, or type h to quit
+Kabuk (Shell) izni verilmedi. Sonra yeniden seçersen Magisk ve inen dosyalar hazır, kaldığı yerden sürer.	the Shell permission was not given. If you choose this again later, Magisk and the downloaded files are ready and it continues from there.
+Android, Google uygulamalarıyla açılmadı. Modül kapatılıp tablet önceki haline döndürülüyor; veriler korunur.	Android did not start with the Google apps. The module is being turned off and the tablet returned to its previous state; your data is kept.
+Tablete Android'den ulaşılamadı. Tableti kapat (Güç tuşuna 15 sn bas), Ses Açma basılı + Güç ile TWRP'yi aç; betik bekliyor.	The tablet could not be reached from Android. Turn it off (hold Power for 15 s) and open TWRP with Volume Up + Power; the script is waiting.
+modül kapatılamadı. TWRP'yi açıp yeniden dene ya da Magisk'i kaldır: README, 'Kaldırma'.	the module could not be turned off. Open TWRP and try again, or remove Magisk: README, 'Kaldırma' (Removal).
+GOOGLE UYGULAMALARI KAPATILDI, TABLET ÇALIŞIYOR	THE GOOGLE APPS WERE TURNED OFF, THE TABLET WORKS
+LiteGapps açılışı engellediği için modülü kapattık; Android, Magisk ve veriler yerinde.	LiteGapps prevented Android from starting, so its module was turned off; Android, Magisk and your data are in place.
+Modülü Magisk > Modüller'den yeniden açma, tablet yine açılmaz.	Do not turn the module back on in Magisk > Modules, or the tablet will fail to start again.
+Magisk > solda Süper kullanıcı > Kabuk (Shell) iznini kapat.	Turn off the permission in Magisk > Superuser on the left > Shell.
+bunun için Magisk ve Google uygulamaları kurulu olmalı	Magisk and the Google apps must be installed for this
+kimlik henüz oluşmamış. Tableti internete bağla, birkaç dakika bekle ve yeniden dene.	the ID has not been created yet. Connect the tablet to the internet, wait a few minutes and try again.
+GSF kimliğin (yalnız ekranda gösterilir, kimseyle paylaşma):	Your GSF ID (shown only on the screen, do not share it with anyone):
+1) https://www.google.com/android/uncertified adresine tablette kullanacağın Google hesabıyla gir.	1) Open https://www.google.com/android/uncertified with the Google account you will use on the tablet.
+2) Numarayı yazıp Kayıt'a tıkla. 3) 10-30 dakika bekle, tableti yeniden başlat.	2) Enter the number and click Register. 3) Wait 10-30 minutes, then restart the tablet.
+4) Magisk > solda Süper kullanıcı > Kabuk (Shell) iznini kapat.	4) Turn off the permission in Magisk > Superuser on the left > Shell.
+Google 1/3 Paket ve dosya	Google 1/3 Package and file
+Magisk kurulu değilse önce o eklenir (BOOT yazılır)	If Magisk is not installed, it is added first (BOOT is written)
+Magisk modülü olarak kurulur (system bölümü değişmez, veriler korunur), tablet yeniden başlar	It is installed as a Magisk module (the system partition does not change, your data is kept) and the tablet restarts
+Google uygulamaları eklenir; Magisk yoksa önce o kurulur. Veriler korunur.	The Google apps are added; if Magisk is missing, it is installed first. Your data is kept.
+Google 2/3 Kurulum	Google 2/3 Installation
+LiteGapps kopyalanıyor	Copying LiteGapps
+Elle kurmak için tablette Magisk'i aç: solda Modüller > + (ya da 'Depolamadan yükle') > İndirilenler > litegapps.zip, bitince 'Yeniden başlat'.	To install it by hand, open Magisk on the tablet: Modules on the left > + (or 'Install from storage') > Downloads > litegapps.zip, then 'Reboot' when it finishes.
+Modül kuruluyor (birkaç dakika sürebilir), kabloyu çekme	Installing the module (this can take a few minutes), do not unplug the cable
+Magisk > Süper kullanıcı > Kabuk (Shell) iznini kapatmayı unutma; açık kalırsa USB'den bağlanan herkes root olur.	Do not forget to turn off Magisk > Superuser > Shell; if it stays on, anyone who connects by USB gets root.
+LiteGapps'in eksik izin satırı eklenemedi. Android açılmayabileceği için modül kapatıldı, tablet yeniden başlatılmadı.	the permission line missing from LiteGapps could not be added. Android might not start, so the module was turned off and the tablet was not restarted.
+Google 3/3 Yeniden başlatma	Google 3/3 Restart
+Play Store'un verisi temizlendi (YouTube, Chrome ve Haritalar görünsün diye); Google hesabın duruyor.	The Play Store data was cleared (so that YouTube, Chrome and Maps appear); your Google account is still there.
+UYARI: Play Store'un verisi temizlenemedi. Ayarlar > Uygulamalar > Google Play Store > Depolama > Verileri temizle.	WARNING: the Play Store data could not be cleared. Settings > Apps > Google Play Store > Storage > Clear data.
+UYARI: ro.opengles.version boş kaldı; Play'de YouTube, Chrome ve Haritalar görünmeyebilir.	WARNING: ro.opengles.version is still empty; YouTube, Chrome and Maps may not appear in Play.
+Android açıldı ama Google uygulamaları görünmüyor	Android started but the Google apps are not visible
+GOOGLE UYGULAMALARI KURULDU	THE GOOGLE APPS ARE INSTALLED
+Magisk > solda Süper kullanıcı > Kabuk (Shell) iznini şimdi geri al (Google Play kaydı yapacaksan hemen ardından); açık kalırsa USB'den bağlanan herkes root olur.	Revoke Magisk > Superuser on the left > Shell now (if you will do the Google Play registration, right after it); if it stays on, anyone who connects by USB gets root.
+Google girişi 'sertifikalı değil' diye engellenirse (yoksa gerekmez): tableti internete bağla, birkaç dakika bekle, menüden 7'yi (Google Play kaydı) seç.	If the Google sign-in is blocked as 'not certified' (otherwise not needed): connect the tablet to the internet, wait a few minutes and choose 7 (Google Play registration) in the menu.
+Play Store'a ilk girişten sonra ekran siyah kalırsa tableti yeniden başlat.	If the screen stays black after the first Play Store sign-in, restart the tablet.
+kullanım: nvx.cmd restore (--from-backup KLASÖR | --stock KLASÖR) [--apply]	usage: nvx.cmd restore (--from-backup FOLDER | --stock FOLDER) [--apply]
+1/4 Dosya denetimi	1/4 File check
+yedek bozuk	the backup is corrupt
+klasörde system.img ve boot.img olmalı	the folder must contain system.img and boot.img
+UYARI: 5.1 paketi hiçbir tablette denenmedi.	WARNING: the 5.1 package has not been tried on any tablet.
+2/4 Onay ve TWRP	2/4 Confirmation and TWRP
+3/4 system (p5), vendor (p6), en son BOOT (p8) yazılır, geri okunur	3/4 system (p5), vendor (p6) and finally BOOT (p8) are written and read back
+4/4 Tablet yeniden başlar; /data'ya (uygulamalar, hesaplar, dosyalar) dokunulmaz	4/4 The tablet restarts; /data (apps, accounts, files) is not touched
+Güncellemeden önceki sistem geri yazılır; veriler korunur.	The system from before the update is written back; your data is kept.
+GERİ DÖNÜŞ BİTMEDİ	GOING BACK DID NOT FINISH
+Tableti KAPATMA; TWRP açık. Aynı adımı yeniden dene. Veriler duruyor.	Do NOT turn the tablet off; TWRP is open. Try the same step again. Your data is still there.
+4/4 Yeniden başlatma	4/4 Restart
+GERİ DÖNÜŞ TAMAMLANDI, VERİLER KORUNDU	GOING BACK IS COMPLETE, YOUR DATA WAS KEPT
+Tablet güncellemeden önceki sürümle açılıyor.	The tablet is starting with the version from before the update.
+3/4 system (p5) ve cache/vendor (p6), en son BOOT (p8) yazılır, geri okunur	3/4 system (p5), cache/vendor (p6) and finally BOOT (p8) are written and read back
+4/4 /data biçimlenir (TÜM veriler silinir), tablet yeniden başlar	4/4 /data is formatted (ALL data is erased), the tablet restarts
+RECOVERY'deki TWRP, NVRAM, PRO_INFO ve PROTECT'e dokunulmaz	The TWRP in RECOVERY, NVRAM, PRO_INFO and PROTECT are not touched
+Tabletteki HER ŞEY silinir ve eski sistem geri yazılır.	EVERYTHING on the tablet is erased and the old system is written back.
+cache hazırlanıyor	Preparing cache
+Tableti KAPATMA; TWRP açık. Aynı adımı yeniden dene.	Do NOT turn the tablet off; TWRP is open. Try the same step again.
+4/4 Veri bölümü	4/4 Data partition
+/data biçimleniyor (10 dakika ilerleme görünmeyebilir)	Formatting /data (progress may not be shown for 10 minutes)
+GERİ DÖNÜŞ TAMAMLANDI	GOING BACK IS COMPLETE
+Tablet eski sistemiyle açılıyor; ilk açılış birkaç dakika sürebilir.	The tablet is starting with its old system; the first start can take a few minutes.
+Stok Android'de dokunmatik yanıt vermezse: kapat, kabloyu çek, 30 sn bekle, kablosuz aç.	If the touchscreen does not respond in stock Android: turn it off, unplug the cable, wait 30 s, and start it without the cable.
+Seçilmedi.	Nothing was selected.
+SON ÇARE: tablet açılmıyor ve TWRP'ye de girmiyor	LAST RESORT: the tablet does not start and TWRP does not open either
+1. Tableti kapat (Güç tuşuna 15 sn bas), kabloyu çek, 30 sn bekle. Kapalıyken Ses Açma basılı + Güç ile TWRP'yi bir kez daha dene.	1. Turn the tablet off (hold Power for 15 s), unplug the cable, wait 30 s. With it off, try TWRP once more with Volume Up + Power.
+2. Olmazsa: preloader ve lk hiç yazılmadığı için tablet USB'den mtkclient ile kurtarılabilir. Bu yol yanlış	2. If that fails: the preloader and lk are never written, so the tablet can be recovered over USB with mtkclient. Used
+kullanılırsa tableti bozar; bu menü onu kendisi çalıştırmaz. Adımlar README'de, 'Son çare' bölümünde.	wrongly, that breaks the tablet; this menu does not run it for you. The steps are in the README, section 'Son çare' (Last resort).
+Başka bir tabletin NVRAM, PRO_INFO ya da PROTECT dosyasını ASLA yazma: seri no ve Wi-Fi ayarı kalıcı bozulur.	NEVER write the NVRAM, PRO_INFO or PROTECT file of another tablet: the serial number and Wi-Fi calibration would be damaged for good.
+Seçim	Choice
+1  Tam kurulum: TWRP ve Android 15'i kur (her şey silinir, onay sorar)	1  Full installation: install TWRP and Android 15 (erases everything, asks first)
+2  Magisk ekle (root, isteğe bağlı)	2  Add Magisk (root, optional)
+3  Google uygulamalarını ekle (isteğe bağlı, Magisk'i de kurar)	3  Add the Google apps (optional, installs Magisk too)
+4  Yalnız sistemi güncelle (veriler, hesaplar ve uygulamalar kalır)	4  Update only the system (data, accounts and apps stay)
+5  Geri dönüş (yedek veya stok Android)	5  Go back (backup or stock Android)
+6  Doğrulama, test ve TWRP	6  Checks, tests and TWRP
+7  Google Play kaydı için kimliği göster	7  Show the ID for Google Play registration
+0  Çıkış	0  Exit
+Tek adımda kurulum: 1. Sonra isteğe bağlı: 2 -> 3	One-step installation: 1. Then optional: 2 -> 3
+DOĞRULAMA, TEST VE TWRP	CHECKS, TESTS AND TWRP
+1  Paket dosyalarını denetle	1  Check the package files
+2  Bağlantıyı dene	2  Test the connection
+3  Tableti TWRP'ye al ve denetle (yazmaz)	3  Switch the tablet to TWRP and check it (does not write)
+4  İndirdiğim bir dosyanın SHA-256'sı	4  SHA-256 of a file I downloaded
+5  Bir ZIP'i sına	5  Test a ZIP
+6  Bir yedek klasörünü denetle	6  Check a backup folder
+7  Tabletteki TWRP'yi güncelle (yalnız RECOVERY yazılır, onay sorar)	7  Update the TWRP on the tablet (writes only RECOVERY, asks first)
+8  Tablette TWRP yoksa: denetle (yalnız okur)	8  No TWRP on the tablet: check (only reads)
+9  Tablette TWRP yoksa: TWRP'yi ilk kez yaz (onay sorar)	9  No TWRP on the tablet: write TWRP for the first time (asks first)
+Yedek klasörü	Backup folder
+Yedek sağlam.	The backup is intact.
+GERİ DÖNÜŞ (tablet TWRP'de)	GO BACK (tablet in TWRP)
+1  Kurulumdan önceki yedeğe dön (yedek-... klasörü)	1  Return to the backup from before the installation (yedek-... folder)
+2  Stok Android'e dön (system.img ve boot.img olan klasör)	2  Return to stock Android (folder with system.img and boot.img)
+3  Tablet hiç açılmıyorsa	3  If the tablet does not start at all
+Stok klasörü	Stock folder
+dosya ya da klasör gerekli	a file or folder is required
+Linux USB izni yok. 'android-udev-rules' (Fedora/Arch) ya da 'android-sdk-platform-tools-common' (Ubuntu) paketini kur, kabloyu çıkarıp tak.	Linux USB permission is missing. Install the 'android-udev-rules' (Fedora/Arch) or 'android-sdk-platform-tools-common' (Ubuntu) package, then unplug and replug the cable.
+kullanım: ./nvx.sh restore (--from-backup KLASÖR | --stock KLASÖR) [--apply]	usage: ./nvx.sh restore (--from-backup FOLDER | --stock FOLDER) [--apply]
+Ses tuşlarına basma. Ekran siyah kalırsa normaldir, gerisini betik yapar.	Do not press the volume buttons. A black screen is normal, the script does the rest.
+kablo cikti ya da tablet kapandi	the cable was unplugged or the tablet turned off
+tablet cevap vermedi	the tablet did not answer
+bilerek durduruldu	stopped on purpose
+bölüm tablosu (MBR)	partition table (MBR)
+bölüm tablosu (EBR1)	partition table (EBR1)
+önyükleyici (lk)	bootloader (lk)
+Tablet tanındı: MT6592, disk boyu doğru.	Tablet recognised: MT6592, the disk size is correct.
+Bölüm düzeni ve önyükleyici doğru.	The partition layout and bootloader are correct.
+RECOVERY yazılıyor. KABLOYU ÇEKME.	Writing RECOVERY. DO NOT UNPLUG THE CABLE.
+TAMAM: TWRP yazıldı, geri okundu ve birebir doğrulandı.	OK: TWRP was written, read back and verified as identical.
+tablet görünmedi, tablete hiçbir şey yazılmadı	the tablet did not appear, nothing was written to it
+bekçi	watchdog
+çip	chip
+güvenlik	security
+yükleyici	loader
+başlatma	start
+yükleyici açılışı	loader start
+ikinci yükleyici	second loader
+ikinci yükleyici açılışı	second loader start
+disk seçimi	disk selection
+yazma başlığı	write header
+RECOVERY'de bu TWRP zaten var, yazmaya gerek yok.	This TWRP is already in RECOVERY, there is no need to write.
+Yedek alındı: RECOVERY, BOOT ve diskin son 4 MB'ı.	Backup made: RECOVERY, BOOT and the last 4 MB of the disk.
+YALNIZ OKUNDU: tablete hiçbir şey yazılmadı. Tablet bu araca uygun.	ONLY READ: nothing was written to the tablet. The tablet is suitable for this tool.
+yazılan RECOVERY geri okunduğunda aynı değil	the written RECOVERY is not identical when read back
+yükleyici dosyasının SHA-256'sı tutmadı	the SHA-256 of the loader file does not match
+TWRP dosyasının SHA-256'sı tutmadı	the SHA-256 of the TWRP file does not match
+bu dosya E-Tab 5 RECOVERY imajı değil	this file is not an E-Tab 5 RECOVERY image
+Kabloyu tabletten çek (eski bağlantı duruyor).	Unplug the cable from the tablet (the old connection is still there).
+Tablet yeniden başlatılıyor. Ekran siyah kalır; kabloya ve tuşlara dokunma.	Restarting the tablet. The screen stays black; do not touch the cable or the buttons.
+USB aygıtına erişim izni yok. Betiği sudo ile çalıştır ya da README'deki udev kuralını ekle.	no permission to access the USB device. Run the script with sudo or add the udev rule from the README.
+port açılamadı	the port could not be opened
+port ayarı okunamadı	the port settings could not be read
+okuma kesildi	reading was interrupted
+tablet BROM kipinde. Kabloyu çek, hiçbir tuşa basmadan yeniden tak.	the tablet is in BROM mode. Unplug the cable and plug it back in without pressing any button.
+yükleyici tablete bozuk ulaştı; kabloyu ya da portu değiştir	the loader arrived at the tablet corrupted; change the cable or the port
+Tablet yeniden başlatıldı.	The tablet was restarted.
+RECOVERY verisi uygun değil	the RECOVERY data is not suitable
+kablo çekilmedi, hiçbir şey yapılmadı	the cable was not unplugged, nothing was done
+Windows tableti gördü ama bu kip için sürücüsü yok. Tablete hiçbir şey yazılmadı.	Windows saw the tablet but has no driver for this mode. Nothing was written to the tablet.
+tablet BROM kipinde açıldı. Kabloyu çek, ses tuşlarına basmadan yeniden dene.	the tablet started in BROM mode. Unplug the cable and try again without pressing the volume buttons.
+eksik USB yazımı	incomplete USB write
+port kapandı	the port was closed
+el sıkışma	handshake
+yükleyici hazır demedi	the loader did not report ready
+okunan veri yolda bozuldu; kabloyu ya da portu değiştir	the data was corrupted on the way; change the cable or the port
+bağlantı yedek sırasında kesildi, tablete hiçbir şey yazılmadı. Yeniden dene.	the connection dropped during the backup, nothing was written to the tablet. Try again.
+tablet üç denemede yakalanamadı, tablete hiçbir şey yazılmadı. Başka bir USB portu ya da kablo dene; tableti menüsünden kapatıp kabloyu tuşa basmadan takarak da deneyebilirsin.	the tablet could not be caught in three attempts, nothing was written to it. Try another USB port or cable; you can also turn the tablet off from its menu and plug in the cable without pressing a button.
+RECOVERY YARIM KALMIŞ OLABİLİR. Android'e dokunulmadı. Tablet yeniden başlayana kadar Güç'e basılı tut (yaklaşık 15 saniye), Android açılınca aynı adımı yeniden çalıştır.	RECOVERY MAY BE INCOMPLETE. Android was not touched. Hold Power until the tablet restarts (about 15 seconds), and when Android has started run the same step again.
+Tablet siyah ekranda kaldıysa Güç'e yaklaşık 15 saniye basılı tut, yeniden başlar.	If the tablet is stuck on a black screen, hold Power for about 15 seconds and it restarts.
+Tablet açılınca yeniden denenecek, kabloya dokunma.	It will be tried again when the tablet has started, do not touch the cable.
+Android açılınca tableti aynı şekilde bir kez daha yeniden başlat.	When Android has started, restart the tablet once more in the same way.
+bu TWRP E-Tab 5 icin degil	this TWRP is not for the E-Tab 5
+/data baglanamadi	/data could not be mounted
+acilis imaji degil, hicbir sey yazilmadi	not a boot image, nothing was written
+tablete kopyalanan imaj bozuk, hicbir sey yazilmadi	the image copied to the tablet is corrupt, nothing was written
+/data bicimlendikten sonra baglanamadi	/data could not be mounted after formatting
+/data f2fs olarak bicimlenemedi	/data could not be formatted as f2fs
+/data silinmedi	/data was not erased
+DOGRU /data bicimlendi	OK /data was formatted
+DOGRU Wi-Fi/Bluetooth dosyalari tablette bulundu	OK the Wi-Fi/Bluetooth files were found on the tablet
+YOK bu tabletteki sistemde gereken Wi-Fi/Bluetooth dosyalari yok	MISSING the system on this tablet does not have the required Wi-Fi/Bluetooth files
+DOGRU Wi-Fi/Bluetooth dosyalari yerinde, vendor tamam	OK the Wi-Fi/Bluetooth files are in place, vendor is complete
+Magisk dosyasi acilamadi	the Magisk file could not be opened
+Magisk yamasi basarisiz, hicbir sey yazilmadi	the Magisk patch failed, nothing was written
+yamali imaj denetimden gecmedi, hicbir sey yazilmadi	the patched image did not pass the check, nothing was written
+yamali imaj BOOT'a sigmiyor, hicbir sey yazilmadi	the patched image does not fit in BOOT, nothing was written
+tablete kopyalanan ZIP bozuk, hicbir sey yazilmadi	the ZIP copied to the tablet is corrupt, nothing was written
+Magisk dosyasi bozuk, hicbir sey yazilmadi	the Magisk file is corrupt, nothing was written
+tabletteki Magisk'in dosyalari eksik, hicbir sey yazilmadi	Magisk files are missing on the tablet, nothing was written
+ZIP'teki BOOT bozuk, hicbir sey yazilmadi	the BOOT in the ZIP is corrupt, nothing was written
+DOGRU yeni BOOT Magisk ile hazir (henuz yazilmadi)	OK the new BOOT with Magisk is ready (not written yet)
+tablette bu projenin Android'i (nvx) kurulu degil, hicbir sey yazilmadi	this project's Android (nvx) is not installed on the tablet, nothing was written
+DOGRU BOOT zaten Magisk'li, yazilmadi	OK BOOT already has Magisk, it was not written
+BOOT bu paketin BOOT'u degil, yamalanmadi. Once paketi kur ya da guncelle	BOOT is not the one from this package, it was not patched. Install or update with the package first
+DOGRU Magisk BOOT'a yazildi	OK Magisk was written to BOOT
+Magisk dosyalari kopyalanamadi	the Magisk files could not be copied
+DOGRU gecici dosyalar silindi	OK the temporary files were deleted
+ZIP icerigi beklenen gibi degil, hicbir sey yazilmadi	the ZIP contents are not as expected, nothing was written
+ZIP saglam, TWRP kuruyor (once paket denetlenir, 1-2 dakika ilerleme gorunmez)	The ZIP is intact, TWRP is installing (the package is checked first, no progress is shown for 1-2 minutes)
+TWRP kurulumu bitiremedi	TWRP could not finish the installation
+tablete kopyalanan TWRP imaji bozuk, hicbir sey yazilmadi	the TWRP image copied to the tablet is corrupt, nothing was written
+TWRP imaji RECOVERY'ye sigmiyor	the TWRP image does not fit in RECOVERY
+hazirlanmis BOOT yok	there is no prepared BOOT
+p5'teki sistem taninmadi, /data'ya dokunulmadi	the system in p5 was not recognised, /data was not touched
+onceki is hala suruyor	the previous job is still running
+is gunlugu yok (tablet yeniden baslamis olabilir)	there is no job log (the tablet may have restarted)
+2/6 Onay	2/6 Confirmation
+4/6 Yedek	4/6 Backup
+6/6 Kurulum	6/6 Installation
+3/4 Yazma	3/4 Writing
+, DENEME	, TEST
+Dosya	File
+bilinmiyor	not known
+gerekli	is required
+klasör ister	needs a folder
+2. Olmazsa: preloader ve lk hiç yazılmadığı için tablet USB'den mtkclient ile kurtarılabilir. Bu yol	2. If that fails: the preloader and lk are never written, so the tablet can be recovered over USB with mtkclient. Used
+yanlış kullanılırsa tableti bozar; bu menü onu kendisi çalıştırmaz. Adımlar README'de, "Son çare" bölümünde.	wrongly, that breaks the tablet; this menu does not run it for you. The steps are in the README, section "Son çare" (Last resort).
+indirilemedi. İnternet bağlantısını denetle ya da dosyayı bu adresten kendin indirip indirilen/ klasörüne koy.	the download failed. Check your internet connection, or download the file from this address yourself and put it in the indirilen/ folder.
+ŞİMDİ TABLETİ YENİDEN BAŞLAT YA DA KAPAT, kablo takılı kalsın:	RESTART THE TABLET OR TURN IT OFF NOW, keep the cable plugged in:
+Güç tuşuna basılı tut. Menü çıkarsa Yeniden başlat'ı ya da Kapat'ı seç. Çıkmazsa ekran kararana kadar basılı tut (yaklaşık 15 saniye), kararınca hemen bırak.	Hold the Power button. If a menu appears, choose Restart or Power off. If not, keep holding until the screen goes dark (about 15 seconds) and release it at once.
+Tablet kapandı ve betik yarım dakika içinde ilerlemediyse: hiçbir tuşa basmadan kabloyu çekip yeniden tak.	If the tablet turned off and the script does not move on within half a minute: unplug the cable and plug it back in without pressing any button.
+ŞİMDİ TABLETİ YENİDEN BAŞLAT YA DA KAPAT, kablo takılı kalsın: Güç tuşuna basılı tut, menüden seç; menü çıkmazsa ekran kararınca bırak. Kapandı ve ilerlemediyse tuşa basmadan kabloyu çekip yeniden tak.	RESTART THE TABLET OR TURN IT OFF NOW, keep the cable plugged in: hold Power and choose from the menu; if no menu appears, release it when the screen goes dark. If it turned off and nothing happens, unplug the cable and plug it back in without pressing a button.
+0  Geri	0  Back
+8  English	8  Türkçe
+Kullanım: ./nvx.sh lang tr|en	Usage: ./nvx.sh lang tr|en
+Kullanım: nvx.cmd lang tr|en	Usage: nvx.cmd lang tr|en
+Yalnız sistem yenilenir ({}). Uygulamalar, hesaplar, dosyalar ve varsa Magisk ile Google uygulamaları kalır. Önemli dosyalarını yine de önce bilgisayara al.	Only the system is renewed ({}). Apps, accounts, files and, if present, Magisk and the Google apps stay. Still, copy your important files to the computer first.
+UYARI: 15 dakikadır ilerleme yok. Kabloyu ÇEKME, pencereyi KAPATMA. Tabletin ekranında soru varsa (Keep Read Only gibi) yanıtla. Günlük: {}	WARNING: no progress for 15 minutes. Do NOT unplug the cable, do NOT close the window. If the tablet's screen shows a question (such as Keep Read Only), answer it. Log: {}
+{} tanınmıyor. Bu araç yalnız stok Android 4.4.2 yazılımlı E-Tab 5'e yazar; başka sürüm ya da özel ROM varsa önce resmî 4.4.2'ye dön.	{} is not recognised. This tool writes only to an E-Tab 5 with the stock Android 4.4.2 software; if it has another version or a custom ROM, return to the official 4.4.2 first.
+Tabletteki HER ŞEY silinir ve {} kurulur. TWRP eskiyse o da yenilenir ({}). Kurulum yaklaşık 20 dakika sürer; bilgisayarı uyutma.	EVERYTHING on the tablet is erased and {} is installed. If TWRP is old, it is renewed too ({}). The installation takes about 20 minutes; do not let the computer sleep.
+4/6 Wi-Fi/Bluetooth dosyaları pakette yoksa tabletten, orada da yoksa resmî EBA paketinden alınır; yedek (1,6 GB): {}	4/6 If the Wi-Fi/Bluetooth files are not in the package, they are taken from the tablet, or else from the official EBA package; backup (1.6 GB): {}
+Hâlâ bekleniyor (en çok {} dakika daha). Tableti yeniden başlat; kapalıysa tuşa basmadan kabloyu çekip yeniden tak.	Still waiting (up to {} more minutes). Restart the tablet; if it is off, unplug the cable and plug it back in without pressing a button.
+pil %{}. En az %40 olsun: tableti kapatıp duvar şarjında doldur (USB, ekran açıkken pili beslemeye yetmiyor).	battery {}%. It must be at least 40%: turn the tablet off and charge it from a wall charger (USB cannot keep up while the screen is on).
+5/6 TWRP eskiyse RECOVERY'ye {} yazılır ve açılır; /data biçimlenir (TÜM veriler silinir), ZIP kopyalanır	5/6 If TWRP is old, {} is written to RECOVERY and opened; /data is formatted (ALL data is erased), the ZIP is copied
+{} bulunamadı. adb için: Fedora 'sudo dnf install android-tools', Ubuntu/Debian 'sudo apt install adb'	{} was not found. For adb: Fedora 'sudo dnf install android-tools', Ubuntu/Debian 'sudo apt install adb'
+Tablet, önyükleyici ve bölüm düzeni denetlenir; eski RECOVERY yedeklenir ({}); {} yazılıp geri okunur.	The tablet, bootloader and partition layout are checked; the old RECOVERY is backed up ({}); {} is written and read back.
+tabletteki sürüm ({}) bu paketten ({}) yeni; veriler korunarak eskiye dönülmez. Hiçbir şey yazılmadı.	the version on the tablet ({}) is newer than this package ({}); going back to an older version while keeping data is not possible. Nothing was written.
+bunlar tanınan E-Tab 5 öğrenci stok imajları değil ya da sürümleri farklı (system: '{}', boot: '{}')	these are not known E-Tab 5 student stock images, or their versions differ (system: '{}', boot: '{}')
+kurtarma modu bu projenin E-Tab 5 TWRP'si değil (cihaz: {}, sürüm: {}). Başka TWRP ile kurulmaz.	the recovery is not this project's E-Tab 5 TWRP (device: {}, version: {}). Installing with another TWRP is not supported.
+Wi-Fi ve Bluetooth için resmî EBA paketi (Android 4.4.2 öğretmen sürümü, 615 MB) gerekiyor: {}	Wi-Fi and Bluetooth need the official EBA package (Android 4.4.2 teacher version, 615 MB): {}
+bunlar tanınan E-Tab 5 öğrenci stok imajları değil ya da sürümleri farklı (system: {}, boot: {})	these are not known E-Tab 5 student stock images, or their versions differ (system: {}, boot: {})
+{}: 5 dakikadır bağlantı yok. Tableti KAPATMA; kabloyu çıkarıp tak ve yeniden dene.	{}: no connection for 5 minutes. Do NOT turn the tablet off; unplug and replug the cable, then try again.
+Tablet yeniden başlatılıyor (sürücü için, {}. deneme). Kabloya ve tuşlara dokunma.	Restarting the tablet (for the driver, attempt {}). Do not touch the cable or the buttons.
+Açılmazsa verilerin silinmeden eski sisteme dön: menü 5 Geri dönüş > yedek: {}	If it does not start, go back to the old system without losing your data: menu 5 Go back > backup: {}
+tabletin önyükleyicisi kilitli görünüyor ({}); bu araç kilitli tableti yazmaz	the tablet's bootloader seems to be locked ({}); this tool does not write to a locked tablet
+Menüden 4'ü (Sistemi güncelle) yeniden dene ya da 5 Geri dönüş > yedek: {}	Try 4 (Update the system) in the menu again, or 5 Go back > backup: {}
+tabletin belleği hazır değil ({}). Kabloyu çek, tuşa basmadan yeniden tak.	the tablet's memory is not ready ({}). Unplug the cable and plug it back in without pressing a button.
+Tablet Android {} ile açık ({}). TWRP'ye geçiliyor, yaklaşık 20-30 saniye.	The tablet is running Android {} ({}). Switching to TWRP, about 20-30 seconds.
+Yalnız RECOVERY bölümü yazılır ({}). Android'e ve verilere dokunulmaz.	Only the RECOVERY partition is written ({}). Android and your data are not touched.
+RECOVERY (p9) {} ile yazılır ve geri okunur; başka bölüme dokunulmaz	RECOVERY (p9) is written with {} and read back; no other partition is touched
+İndiriliyor: {} (bitene kadar ilerleme görünmez, pencereyi kapatma)	Downloading: {} (no progress is shown until it finishes, do not close the window)
+Bu, güncelleme yedeği ({}): sistem geri yazılır, veriler korunur.	This is an update backup ({}): the system is written back, your data is kept.
+Tabletteki TWRP ({}) paketteki sürümden yeni, değiştirilmedi.	The TWRP on the tablet ({}) is newer than the one in the package, it was not changed.
+TWRP hâlâ eski sürüm ({}). Android'e ve verilere dokunulmadı.	TWRP is still the old version ({}). Android and your data were not touched.
+bolum duzeni E-Tab 5'e uymuyor (p{}); hicbir sey yazilmadi	the partition layout does not match the E-Tab 5 (p{}); nothing was written
+bu dosya beklenen EBA paketi değil ya da eksik inmiş: {}	this file is not the expected EBA package or was not downloaded completely: {}
+Eski sistemin yedeği İLK denemenin klasöründe, sakla: {}	The backup of the old system is in the folder of the FIRST attempt, keep it: {}
+bilgisayarda {} MB boş yer var, 1800 MB gerekli ({})	the computer has {} MB free, 1800 MB is needed ({})
+{} resmî adresten indirilir, SHA-256 denetlenir: {}	{} is downloaded from the official address and its SHA-256 is checked: {}
+General Mobile E-Tab 5 — Android 15 Kurulum ({}{})	General Mobile E-Tab 5 — Android 15 Setup ({}{})
+bilgisayarda {} MB boş yer var, {} MB gerekli ({})	the computer has {} MB free, {} MB is needed ({})
+tablet '{}' adımında beklenmeyen cevap verdi: {}	the tablet gave an unexpected answer at step '{}': {}
+USB aygıtını başka bir program kullanıyor ({})	another program is using the USB device ({})
+Tabletteki TWRP zaten {}; yazmaya gerek yok.	The TWRP on the tablet is already {}; there is no need to write.
+DOGRU hazirlik klasoru acildi ({} MB bos)	OK the working folder was created ({} MB free)
+Kurtarma (TWRP) ekranı ve ekranın kararması bu işte normaldir. İş bitene kadar Güç tuşuna basma, tablete dokunma; tablet sonunda kendisi yeniden başlar.	The recovery (TWRP) screen and the screen going dark are normal here. Until the job is done do not press Power and do not touch the tablet; it restarts by itself at the end.
+Tablet TWRP yerine Android'e açıldı (Güç tuşuna basılmış olabilir). Yeniden TWRP'ye alınıyor, tablete dokunma.	The tablet started Android instead of TWRP (Power may have been pressed). Switching to TWRP again, do not touch the tablet.
+{}: tablet iş bitmeden yeniden başlamış ve Android'e açılmış	{}: the tablet restarted into Android before the job finished
+{}: tablet iş bitmeden yeniden başlamış	{}: the tablet restarted before the job finished
+{}: diske işleniyor ve geri okunuyor...	{}: writing to disk and reading back...
+4/6 Yedek (1,6 GB, geri dönüş için): {}	4/6 Backup (1.6 GB, for going back): {}
+/data'da {} MB bos yer var, {} MB gerekli	/data has {} MB free, {} MB is needed
+GÜNCELLENDİ: {}, KABLOYU ÇEKEBİLİRSİN	UPDATED: {}, YOU CAN UNPLUG THE CABLE
+LiteGapps modülü kurulamadı (kod {})	the LiteGapps module could not be installed (code {})
+UYARI: bu paket DENEME sürümü ({}).	WARNING: this package is a TEST version ({}).
+bu E-Tab 5 değil: çip {}, beklenen {}	this is not an E-Tab 5: chip {}, expected {}
+{} | {} / {} MB (%{}) | {} | kabloyu çekme	{} | {} / {} MB ({}%) | {} | do not unplug the cable
+disk boyu E-Tab 5'inki değil: {}	the disk size is not that of an E-Tab 5: {}
+yedek tabletle aynı değil (p{})	the backup does not match the tablet (p{})
+Yedek tabletle birebir aynı: {}	The backup matches the tablet exactly: {}
+eski sistem geri yazılamadı: {}	the old system could not be written back: {}
+tablet '{}' adımını reddetti ({})	the tablet refused step '{}' ({})
+bağlı cihaz E-Tab 5 değil ({})	the connected device is not an E-Tab 5 ({})
+TWRP yükseltiliyor: {} yerine {}	Upgrading TWRP: {} to {}
+tablette yer hazırlanamadı: {}	space could not be prepared on the tablet: {}
+HATA: beklenmeyen durum ({}: {})	ERROR: unexpected problem ({}: {})
+DOGRU p{} stok icin bicimlendi	OK p{} was formatted for stock
+İndirildi: {} (SHA-256 doğru)	Downloaded: {} (SHA-256 correct)
+Sürüm: {} yerine {}. Magisk: {}	Version: {} to {}. Magisk: {}
+yedek klasörü boş değil: {}	the backup folder is not empty: {}
+{} bayt beklenirken {} geldi	expected {} bytes, got {}
+Bağlantı kurulamadı ({}). {}	Could not connect ({}). {}
+Hazır: {} (SHA-256 doğru)	Ready: {} (SHA-256 correct)
+Stok Android {} tanındı.	Stock Android {} was recognised.
+p{} geri okumasi tutmadi	reading back p{} did not match
+{} ({} MB), kabloyu çekme	{} ({} MB), do not unplug the cable
+GÜNCELLEME YAZILDI ({})	THE UPDATE WAS WRITTEN ({})
+bilinmeyen seçenek: {}	unknown option: {}
+Cihaz: {}, Android {} {} {}	Device: {}, Android {} {} {}
+imaj p{}'ye sigmiyor	the image does not fit in p{}
+{} eksik ya da bozuk	{} is missing or corrupt
+paket açılamadı: {}	the package could not be opened: {}
+{} içinde p{}.img yok	{} does not contain p{}.img
+SHA256SUMS yok: {}	SHA256SUMS is missing: {}
+Paket sağlam ({}).	The package is intact ({}).
+{} başlatılamadı: {}	{} could not be started: {}
+{}, kabloyu çekme	{}, do not unplug the cable
+yazılıyor: {}/{} MB	writing: {}/{} MB
+DOGRU p{} ({} bayt)	OK p{} ({} bytes)
+Bekleniyor: {} ({})	Waiting: {} ({})
+{} (çıkış kodu {})	{} (exit code {})
+p{} kopyalanıyor	Copying p{}
+Yedek sağlam: {}	The backup is intact: {}
+p{} hala bagli: {}	p{} is still mounted: {}
+p{} izinli degil	p{} is not allowed
+{} klasör ister	{} needs a folder
+p{} yazılıyor	Writing p{}
+{} (tam yol):	{} (full path):
+{}/p{}.img yok	{}/p{}.img is missing
+{} (tam yol)	{} (full path)
+Günlük: {}	Log: {}
+Yedek: p{}	Backup: p{}
+{}, DENEME	{}, TEST
+SAĞLAM {}	INTACT {}
+Yedek: {}	Backup: {}
+Durum: {}	Status: {}
+DOGRU {} {}	OK {} {}
+TAMAM {}	OK {}
+BOZUK {}	CORRUPT {}
+{}: %{} ({})	{}: {}% ({})
+{} ({})	{} ({})
+TAM KURULUM: tabletteki HER ŞEY silinir ve {} (Android 15) kurulur. Bir kez onaylarsın, gerisini betik yapar.	FULL INSTALLATION: EVERYTHING on the tablet is erased and {} (Android 15) is installed. You confirm once, the script does the rest.
+Önce TWRP denetlenir, yoksa yazılır. Sonra Android kurulur.	TWRP is checked first and written if it is missing. Then Android is installed.
+Önce TWRP denetlenir, yoksa yazılır. Sonra Android kurulur. Windows yönetici izni sorarsa Evet de.	TWRP is checked first and written if it is missing. Then Android is installed. If Windows asks for administrator permission, choose Yes.
+Yaklaşık 25 dakika sürer. Pil en az %40 olsun, bilgisayarı uyutma. Wi-Fi dosyaları tablette bulunmazsa resmî EBA paketi (615 MB) indirilir.	It takes about 25 minutes. The battery should be at least 40%; do not let the computer sleep. If the Wi-Fi files are not on the tablet, the official EBA package (615 MB) is downloaded.
+Tablet birkaç kez yeniden başlar, bağlantı kopup gelir; bu normaldir. Betik istemedikçe tuşlara basma, kabloyu çekme.	The tablet restarts several times and the connection drops and comes back; this is normal. Do not press buttons or unplug the cable unless the script asks.
+Tablet görünmüyor. Kablo takılı değilse şimdi tak (20 saniye bekleniyor).	The tablet is not visible. If the cable is not plugged in, plug it in now (waiting 20 seconds).
+TWRP adımı	TWRP step
+TAM KURULUM TWRP ADIMINDA DURDU	THE FULL INSTALLATION STOPPED AT THE TWRP STEP
+Android'e ve verilere dokunulmadı.	Android and your data were not touched.
+Yukarıda yazan nedeni gider, sonra menüden yeniden 1'i seç.	Fix the reason given above, then choose 1 in the menu again.
+Tam kurulum tamamlanmadı. Yukarıda yazanı yap, sonra menüden yeniden 1'i seç. TWRP yazıldıysa yeniden yazılmaz.	The full installation was not completed. Do what is written above, then choose 1 in the menu again. If TWRP was written, it is not written again.
+TWRP hazır ve açık. Kurulum kendiliğinden sürüyor.	TWRP is ready and open. The installation continues by itself.
+TWRP TAMAM, ŞİMDİ ELLE AÇ	TWRP IS DONE, NOW OPEN IT YOURSELF
+3. Kabloyu tak ve bekle: betik TWRP'yi görünce kuruluma kendisi devam eder.	3. Plug in the cable and wait: the script continues with the installation when it sees TWRP.
+TWRP 15 dakika içinde görünmedi. Android'e ve verilere dokunulmadı. TWRP'yi açınca menüden yeniden 1'i seç.	TWRP did not appear within 15 minutes. Android and your data were not touched. After opening TWRP, choose 1 in the menu again.
+1/3 Onay (bir kez)	1/3 Confirmation (once)
+2/3 TWRP yoksa USB'den yazılır ({}, yalnız RECOVERY) ve açılır	2/3 If TWRP is missing it is written over USB ({}, only RECOVERY) and opened
+3/3 Temiz kurulum: yedek alınır, /data biçimlenir (TÜM veriler silinir), system, vendor ve BOOT yazılır	3/3 Clean install: a backup is made, /data is formatted (ALL data is erased), system, vendor and BOOT are written

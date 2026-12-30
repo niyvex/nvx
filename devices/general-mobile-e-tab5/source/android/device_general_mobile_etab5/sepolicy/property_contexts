@@ -1,0 +1,2 @@
+vendor.dlkm.		u:object_r:vendor_dlkm_prop:s0
+vendor.gralloc.gbm.	u:object_r:vendor_mesa_prop:s0

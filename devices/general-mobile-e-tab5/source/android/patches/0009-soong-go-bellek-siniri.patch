@@ -1,0 +1,17 @@
+diff --git a/ui/build/soong.go b/ui/build/soong.go
+index 0963f76..5660ede 100644
+--- a/ui/build/soong.go
++++ b/ui/build/soong.go
+@@ -212,6 +212,12 @@ func (pb PrimaryBuilderFactory) primaryBuilderInvocation(config Config) bootstra
+ 
+ 	commonArgs = append(commonArgs, "-l", filepath.Join(pb.config.FileListDir(), "Android.bp.list"))
+ 	invocationEnv := make(map[string]string)
++	// Az bellekli derleme makinesi: Go cop toplayici ayarlari soong_build'e ulassin
++	for _, k := range []string{"GOGC", "GOMEMLIMIT"} {
++		if v := os.Getenv(k); v != "" {
++			invocationEnv[k] = v
++		}
++	}
+ 	if pb.debugPort != "" {
+ 		//debug mode
+ 		commonArgs = append(commonArgs, "--delve_listen", pb.debugPort,

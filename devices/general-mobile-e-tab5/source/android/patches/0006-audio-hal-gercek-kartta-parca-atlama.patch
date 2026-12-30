@@ -1,0 +1,107 @@
+diff --git a/audio/aidl/default/ModulePrimary.cpp b/audio/aidl/default/ModulePrimary.cpp
+index 3a236e7..4af33c5 100644
+--- a/audio/aidl/default/ModulePrimary.cpp
++++ b/audio/aidl/default/ModulePrimary.cpp
+@@ -29,7 +29,9 @@ using aidl::android::hardware::audio::common::SinkMetadata;
+ using aidl::android::hardware::audio::common::SourceMetadata;
+ using aidl::android::media::audio::common::AudioOffloadInfo;
+ using aidl::android::media::audio::common::AudioPort;
++using aidl::android::media::audio::common::AudioDeviceDescription;
+ using aidl::android::media::audio::common::AudioPortConfig;
++using aidl::android::media::audio::common::AudioPortExt;
+ using aidl::android::media::audio::common::MicrophoneInfo;
+ 
+ namespace aidl::android::hardware::audio::core {
+@@ -68,4 +70,15 @@ int32_t ModulePrimary::getNominalLatencyMs(const AudioPortConfig&) {
+     return ::android::base::GetIntProperty(kLatencyMsProp, kLatencyMs);
+ }
+ 
++ndk::ScopedAStatus ModulePrimary::populateConnectedDevicePort(AudioPort* audioPort,
++                                                              int32_t nextPortId) {
++    if (audioPort->ext.getTag() == AudioPortExt::device &&
++        audioPort->ext.get<AudioPortExt::device>().device.type.connection ==
++                AudioDeviceDescription::CONNECTION_ANALOG) {
++        // Wired headphones share the output with the speaker, there is nothing to query.
++        return ndk::ScopedAStatus::ok();
++    }
++    return Module::populateConnectedDevicePort(audioPort, nextPortId);
++}
++
+ }  // namespace aidl::android::hardware::audio::core
+diff --git a/audio/aidl/default/alsa/StreamAlsa.cpp b/audio/aidl/default/alsa/StreamAlsa.cpp
+index c77bfca..ef19eef 100644
+--- a/audio/aidl/default/alsa/StreamAlsa.cpp
++++ b/audio/aidl/default/alsa/StreamAlsa.cpp
+@@ -19,6 +19,7 @@
+ 
+ #define LOG_TAG "AHAL_StreamAlsa"
+ #include <android-base/logging.h>
++#include <android-base/properties.h>
+ 
+ #include <Utils.h>
+ #include <audio_utils/clock.h>
+@@ -103,6 +104,24 @@ StreamAlsa::~StreamAlsa() {
+     return ::android::OK;
+ }
+ 
++// Microphones without enough analog gain: amplify, bend peaks above 70% instead of clipping them.
++static void amplifyCapture(void* buffer, size_t bytes, pcm_format format) {
++    static const float kGain = std::pow(
++            10.0f, ::android::base::GetIntProperty("ro.vendor.audio.tinyalsa.capture_gain_db", 0,
++                                                   0, 36) / 20.0f);
++    if (kGain == 1.0f || format != PCM_FORMAT_S16_LE) return;
++    constexpr float kKnee = 0.7f * 32767, kRoom = 32767 - kKnee;
++    int16_t* samples = static_cast<int16_t*>(buffer);
++    for (size_t i = 0; i < bytes / sizeof(int16_t); ++i) {
++        const float value = samples[i] * kGain;
++        const float level = std::fabs(value);
++        samples[i] = static_cast<int16_t>(
++                level <= kKnee ? value
++                               : std::copysign(kKnee + kRoom * std::tanh((level - kKnee) / kRoom),
++                                               value));
++    }
++}
++
+ ::android::status_t StreamAlsa::transfer(void* buffer, size_t frameCount, size_t* actualFrameCount,
+                                          int32_t* latencyMs) {
+     if (mAlsaDeviceProxies.empty()) {
+@@ -115,6 +134,7 @@ StreamAlsa::~StreamAlsa() {
+         // For input case, only support single device.
+         proxy_read_with_retries(mAlsaDeviceProxies[0].get(), buffer, bytesToTransfer,
+                                 mReadWriteRetries);
++        amplifyCapture(buffer, bytesToTransfer, mConfig.value().format);
+         maxLatency = proxy_get_latency(mAlsaDeviceProxies[0].get());
+     } else {
+         alsa::applyGain(buffer, mGain, bytesToTransfer, mConfig.value().format, mConfig->channels);
+diff --git a/audio/aidl/default/include/core-impl/ModulePrimary.h b/audio/aidl/default/include/core-impl/ModulePrimary.h
+index 82c8a03..1f1d44d 100644
+--- a/audio/aidl/default/include/core-impl/ModulePrimary.h
++++ b/audio/aidl/default/include/core-impl/ModulePrimary.h
+@@ -41,6 +41,9 @@ class ModulePrimary final : public Module {
+             std::shared_ptr<StreamOut>* result) override;
+     int32_t getNominalLatencyMs(
+             const ::aidl::android::media::audio::common::AudioPortConfig& portConfig) override;
++    ndk::ScopedAStatus populateConnectedDevicePort(
++            ::aidl::android::media::audio::common::AudioPort* audioPort,
++            int32_t nextPortId) override;
+ 
+   private:
+     ChildInterface<ITelephony> mTelephony;
+diff --git a/audio/aidl/default/primary/StreamPrimary.cpp b/audio/aidl/default/primary/StreamPrimary.cpp
+index 46e384e..ddf551f 100644
+--- a/audio/aidl/default/primary/StreamPrimary.cpp
++++ b/audio/aidl/default/primary/StreamPrimary.cpp
+@@ -107,7 +107,12 @@ StreamPrimary::StreamPrimary(StreamContext* context, const Metadata& metadata)
+         if (mIsInput) memset(buffer, 0, frameCount * mFrameSizeBytes);
+         mSkipNextTransfer = false;
+     }
+-    if (!mIsAsynchronous) {
++    // Real sound cards already block in 'transfer'. Pacing by the wall clock on top of that drops
++    // audio: playback runs dry while sleeping, capture gets zeroed when a transfer is skipped.
++    static const bool kPaceTransfers =
++            GetBoolProperty("ro.boot.audio.tinyalsa.pace_transfers",
++                            !GetBoolProperty("ro.vendor.audio.tinyalsa.real_device", false));
++    if (!mIsAsynchronous && kPaceTransfers) {
+         const long bufferDurationUs =
+                 (*actualFrameCount) * MICROS_PER_SECOND / mContext.getSampleRate();
+         const auto totalDurationUs =

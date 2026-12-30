@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<config>
+    <!-- MT6592 MUSB UVC web kamerasi desteklemez; USB_STATE yayininda bosuna uyanip ANR vermesin -->
+    <component-override package="com.android.DeviceAsWebcam">
+        <component class="com.android.deviceaswebcam.DeviceAsWebcamReceiverImpl" enabled="false" />
+        <component class="com.android.deviceaswebcam.DeviceAsWebcamPreview" enabled="false" />
+        <component class="com.android.deviceaswebcam.DeviceAsWebcamFgServiceImpl" enabled="false" />
+    </component-override>
+</config>

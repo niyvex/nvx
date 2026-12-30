@@ -1,0 +1,7 @@
+# memfd ile paylasilan bellek; alan kendi turunu uretmezse "tmpfs" kalir
+type hal_audio_default_tmpfs, file_type;
+type hal_power_default_tmpfs, file_type;
+type mediaswcodec_tmpfs, file_type, mlstrustedobject;
+
+type vendor_sysfs_udc, fs_type, sysfs_type;
+type sysfs_iio_accel, sysfs_type, fs_type;

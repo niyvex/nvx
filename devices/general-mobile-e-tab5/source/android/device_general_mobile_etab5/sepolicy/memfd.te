@@ -1,0 +1,15 @@
+tmpfs_domain(hal_audio_default)
+tmpfs_domain(hal_power_default)
+tmpfs_domain(mediaswcodec)
+
+allow { audioserver bluetooth } hal_audio_default_tmpfs:file { getattr map read write };
+allow system_server hal_power_default_tmpfs:file { getattr map read write };
+allow { platform_app priv_app system_app untrusted_app_all mediaserver system_server } mediaswcodec_tmpfs:file { getattr map read write };
+allow mediaswcodec { appdomain_tmpfs mediaserver_tmpfs system_server_tmpfs }:file { getattr map read write };
+# sensor olay kuyrugu system_server'in memfd'sinde; izin yoksa olaylar Android'e ulasmaz
+allow hal_sensors_default system_server_tmpfs:file { getattr map read write };
+# VTS / yerel istemcilerin memfd (tmpfs) FMQ ve paylasilan bellek erisimi
+allow hal_sensors_default tmpfs:file { getattr map read write };
+binder_call(hal_sensors_default, system_server)
+# kamera FMQ (memfd:MessageQueue): hal_camera_default tarafinda paylasilan bellek
+allow hal_camera_default tmpfs:file { getattr map read write };

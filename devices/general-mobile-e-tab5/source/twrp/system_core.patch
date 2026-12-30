@@ -1,0 +1,14 @@
+diff --git a/init/reboot.cpp b/init/reboot.cpp
+index 0e59ae0..c02e709 100644
+--- a/init/reboot.cpp
++++ b/init/reboot.cpp
+@@ -1027,8 +1027,8 @@ void HandlePowerctlMessage(const std::string& command) {
+                 if (!CommandIsPresent(&boot)) {
+                     strlcpy(boot.command, "boot-recovery", sizeof(boot.command));
+                     if (std::string err; !write_bootloader_message(boot, &err)) {
++                        // No misc partition here: the kernel passes the reboot target on.
+                         LOG(ERROR) << "Failed to set bootloader message: " << err;
+-                        return;
+                     }
+                 }
+             } else if (reboot_target == "sideload" || reboot_target == "sideload-auto-reboot" ||

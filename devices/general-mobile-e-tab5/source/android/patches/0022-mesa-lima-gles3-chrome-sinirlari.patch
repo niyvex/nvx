@@ -1,0 +1,49 @@
+diff --git a/src/mesa/main/get.c b/src/mesa/main/get.c
+index 35b79b3..85dbdcd 100644
+--- a/src/mesa/main/get.c
++++ b/src/mesa/main/get.c
+@@ -1587,6 +1587,10 @@ check_extra(struct gl_context *ctx, const char *func, const struct value_desc *d
+ static const struct value_desc error_value =
+    { 0, 0, TYPE_INVALID, NO_OFFSET, NO_EXTRA };
+ 
++/* Limits which a forced GLES 3.0 context has to report, see find_value(). */
++static const struct value_desc forced_gles3_value =
++   { 0, LOC_CUSTOM, TYPE_INT, NO_OFFSET, NO_EXTRA };
++
+ /**
+  * Find the struct value_desc corresponding to the enum 'pname'.
+  *
+@@ -1619,6 +1623,33 @@ find_value(const char *func, GLenum pname, void **p, union value *v)
+ 
+    *p = NULL;
+ 
++   /* Hardware with a forced GLES 3.0 context lacks transform feedback,
++    * uniform buffers and array textures. Chromium 101 aborts if these limits are
++    * below the GLES 3.0 minimum, even if it only uses GLES 2.0 features.
++    */
++   if (unlikely(ctx->Const.ForceGLES3 && _mesa_is_gles3(ctx))) {
++      int limit = 0;
++
++      if (pname == GL_MAX_TRANSFORM_FEEDBACK_SEPARATE_ATTRIBS &&
++          !ctx->Extensions.EXT_transform_feedback)
++         limit = 4;
++      else if (pname == GL_MAX_UNIFORM_BUFFER_BINDINGS &&
++               !ctx->Extensions.ARB_uniform_buffer_object)
++         limit = 24;
++      else if (pname == GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT &&
++               !ctx->Extensions.ARB_uniform_buffer_object)
++         limit = 256;
++      else if (pname == GL_MAX_ARRAY_TEXTURE_LAYERS &&
++               !ctx->Extensions.EXT_texture_array)
++         limit = 256;
++
++      if (limit) {
++         v->value_int = limit;
++         *p = v;
++         return &forced_gles3_value;
++      }
++   }
++
+    api = ctx->API;
+    /* We index into the table_set[] list of per-API hash tables using the API's
+     * value in the gl_api enum. Since GLES 3 doesn't have an API_OPENGL* enum

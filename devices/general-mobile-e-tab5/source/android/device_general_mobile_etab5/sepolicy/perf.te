@@ -1,0 +1,2 @@
+# init.etab5.rc: acilis bitince CPU hiz yonetimi performance -> ondemand olur
+allow vendor_init sysfs_devices_system_cpu:file rw_file_perms;

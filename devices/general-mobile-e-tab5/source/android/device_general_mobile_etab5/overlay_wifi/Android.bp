@@ -1,0 +1,5 @@
+runtime_resource_overlay {
+    name: "Etab5WifiOverlay",
+    product_specific: true,
+    sdk_version: "current",
+}

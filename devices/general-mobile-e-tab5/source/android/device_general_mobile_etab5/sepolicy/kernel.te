@@ -1,0 +1,7 @@
+# Kernel 7.x donanim yazilimini ayrica denetliyor (Wi-Fi/BT, regulatory.db)
+allow kernel vendor_file:file r_file_perms;
+allow kernel vendor_file:system firmware_load;
+
+# devtmpfs ic baglamasi; Android dugumleri ueventd ile olusturur
+dontaudit kernel device:dir { add_name write remove_name create rmdir };
+dontaudit kernel device:{ blk_file chr_file } { create setattr unlink read write };

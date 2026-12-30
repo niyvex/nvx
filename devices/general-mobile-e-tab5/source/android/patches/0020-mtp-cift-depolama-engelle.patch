@@ -1,0 +1,41 @@
+diff --git a/src/com/android/mtp/MtpService.java b/src/com/android/mtp/MtpService.java
+index 7301f4d..fb90332 100644
+--- a/src/com/android/mtp/MtpService.java
++++ b/src/com/android/mtp/MtpService.java
+@@ -45,6 +45,7 @@ import com.android.internal.util.Preconditions;
+ import java.io.File;
+ import java.io.FileDescriptor;
+ import java.util.HashMap;
++import java.util.HashSet;
+ 
+ /**
+  * The singleton service backing instances of MtpServer that are started for the foreground user.
+@@ -218,9 +219,9 @@ public class MtpService extends Service {
+     }
+ 
+     private void addStorage(StorageVolume volume) {
+-        Log.v(TAG, "Adding MTP storage:" + volume.getPath());
+         synchronized (MtpService.class) {
+-            if (sServerHolder != null) {
++            if (sServerHolder != null && sServerHolder.addedPaths.add(volume.getPath())) {
++                Log.v(TAG, "Adding MTP storage:" + volume.getPath());
+                 sServerHolder.database.addStorage(volume);
+             }
+         }
+@@ -228,7 +229,7 @@ public class MtpService extends Service {
+ 
+     private void removeStorage(StorageVolume volume) {
+         synchronized (MtpService.class) {
+-            if (sServerHolder != null) {
++            if (sServerHolder != null && sServerHolder.addedPaths.remove(volume.getPath())) {
+                 sServerHolder.database.removeStorage(volume);
+             }
+         }
+@@ -237,6 +238,7 @@ public class MtpService extends Service {
+     private static class ServerHolder {
+         @NonNull final MtpServer server;
+         @NonNull final MtpDatabase database;
++        final HashSet<String> addedPaths = new HashSet<>();
+ 
+         ServerHolder(@NonNull MtpServer server, @NonNull MtpDatabase database) {
+             Preconditions.checkNotNull(server);

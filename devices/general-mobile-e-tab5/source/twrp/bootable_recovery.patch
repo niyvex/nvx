@@ -1,0 +1,290 @@
+diff --git a/data.cpp b/data.cpp
+index 0078524..7786458 100644
+--- a/data.cpp
++++ b/data.cpp
+@@ -753,7 +753,7 @@ void DataManager::SetDefaultValues()
+ 	mPersist.SetValue(TW_DISABLE_FREE_SPACE_VAR, "0");
+ 	mPersist.SetValue(TW_FORCE_DIGEST_CHECK_VAR, "0");
+ 	mPersist.SetValue(TW_USE_COMPRESSION_VAR, "0");
+-	mPersist.SetValue(TW_TIME_ZONE_VAR, "CST6CDT,M3.2.0,M11.1.0");
++	mPersist.SetValue(TW_TIME_ZONE_VAR, "TRT-3");
+ 	mPersist.SetValue(TW_GUI_SORT_ORDER, "1");
+ 	mPersist.SetValue(TW_RM_RF_VAR, "0");
+ 	mPersist.SetValue(TW_SKIP_DIGEST_CHECK_VAR, "0");
+diff --git a/libpixelflinger/codeflinger/CodeCache.cpp b/libpixelflinger/codeflinger/CodeCache.cpp
+index 32691a3..30febbd 100644
+--- a/libpixelflinger/codeflinger/CodeCache.cpp
++++ b/libpixelflinger/codeflinger/CodeCache.cpp
+@@ -83,18 +83,13 @@ const size_t kMaxCodeCacheCapacity = 1024 * 1024;
+ static mspace getMspace()
+ {
+     if (gExecutableStore == NULL) {
+-        int fd = ashmem_create_region("CodeFlinger code cache",
+-                                      kMaxCodeCacheCapacity);
+-        LOG_ALWAYS_FATAL_IF(fd < 0,
+-                            "Creating code cache, ashmem_create_region "
+-                            "failed with error '%s'", strerror(errno));
++        // Mainline kernels have no ashmem; the region was private, so anonymous memory is equivalent.
+         gExecutableStore = mmap(NULL, kMaxCodeCacheCapacity,
+                                 PROT_READ | PROT_WRITE | PROT_EXEC,
+-                                MAP_PRIVATE, fd, 0);
++                                MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+         LOG_ALWAYS_FATAL_IF(gExecutableStore == MAP_FAILED,
+                             "Creating code cache, mmap failed with error "
+                             "'%s'", strerror(errno));
+-        close(fd);
+         gMspace = create_mspace_with_base(gExecutableStore, kMaxCodeCacheCapacity,
+                                           /*locked=*/ false);
+         mspace_set_footprint_limit(gMspace, kMaxCodeCacheCapacity);
+diff --git a/minuitwrp/graphics_drm.cpp b/minuitwrp/graphics_drm.cpp
+index 99ebd28..fabb0e1 100644
+--- a/minuitwrp/graphics_drm.cpp
++++ b/minuitwrp/graphics_drm.cpp
+@@ -71,7 +71,8 @@ struct drm_surface {
+ 
+ #define NUM_MAIN 1
+ #define NUM_PLANES 4
+-#define DEFAULT_NUM_LMS 2
++// One layer per CRTC: only Qualcomm hardware splits the screen over two layer mixers.
++#define DEFAULT_NUM_LMS 1
+ 
+ struct Crtc {
+   drmModeObjectProperties *props;
+@@ -254,8 +255,10 @@ static int atomic_populate_plane(int plane, drmModeAtomicReqPtr atomic_req) {
+   if (number_of_lms == 4)
+     zpos = plane >> 1;
+ 
+-  atomic_add_prop_to_plane(plane_res, atomic_req,
+-                           plane_res[plane].plane->plane_id, "zpos", zpos);
++  // zpos is immutable on Exynos: setting it would make the whole commit fail.
++  if (number_of_lms > 1)
++    atomic_add_prop_to_plane(plane_res, atomic_req,
++                             plane_res[plane].plane->plane_id, "zpos", zpos);
+ 
+   if (atomic_add_prop_to_plane(plane_res, atomic_req,
+                                plane_res[plane].plane->plane_id, "FB_ID",
+@@ -373,8 +376,12 @@ static void drm_blank(minui_backend* backend __unused, bool blank) {
+ 
+   if (blank)
+     ret = drm_disable_crtc(atomic_req);
+-  else
++  else {
++    // Wake up with the current picture, not with the frame from before the screen went off.
++    memcpy(drm_surfaces[current_buffer]->base.data,
++           draw_buf->data, draw_buf->height * draw_buf->row_bytes);
+     ret = drm_enable_crtc(atomic_req);
++  }
+ 
+   if (!ret)
+     ret = drmModeAtomicCommit(drm_fd, atomic_req, DRM_MODE_ATOMIC_ALLOW_MODESET, NULL);
+@@ -452,9 +459,10 @@ static drm_surface *drm_create_surface(int width, int height) {
+     base_format = GGL_PIXEL_FORMAT_RGBA_8888;
+     printf("setting DRM_FORMAT_RGBA8888 and GGL_PIXEL_FORMAT_RGBA_8888\n");
+ #elif defined(RECOVERY_BGRA)
+-    format = DRM_FORMAT_ARGB8888;
++    // Opaque: the display controller would blend the alpha byte of ARGB8888.
++    format = DRM_FORMAT_XRGB8888;
+     base_format = GGL_PIXEL_FORMAT_RGBA_8888;
+-    printf("setting DRM_FORMAT_ARGB8888 and GGL_PIXEL_FORMAT_RGBA_8888\n");
++    printf("setting DRM_FORMAT_XRGB8888 and GGL_PIXEL_FORMAT_RGBA_8888\n");
+ #elif defined(RECOVERY_RGBA)
+     format = DRM_FORMAT_ABGR8888;
+     base_format = GGL_PIXEL_FORMAT_BGRA_8888;
+@@ -701,6 +709,11 @@ static void update_plane_fb() {
+ 
+ }
+ 
++static GRSurface* drm_init_failed(int line) {
++  printf("drm_init failed at line %d: %s\n", line, strerror(errno));
++  return nullptr;
++}
++
+ static GRSurface* drm_init(minui_backend* backend __unused) {
+   drmModeRes* res = nullptr;
+ 
+@@ -813,7 +826,7 @@ static GRSurface* drm_init(minui_backend* backend __unused) {
+  /* Get possible plane_ids */
+   drmModePlaneRes *plane_options = drmModeGetPlaneResources(drm_fd);
+   if (!plane_options || !plane_options->planes || (plane_options->count_planes < number_of_lms))
+-    return NULL;
++    return drm_init_failed(__LINE__);
+ 
+   /* Set crtc resources */
+   crtc_res.props = drmModeObjectGetProperties(drm_fd,
+@@ -821,13 +834,13 @@ static GRSurface* drm_init(minui_backend* backend __unused) {
+                       DRM_MODE_OBJECT_CRTC);
+ 
+   if (!crtc_res.props)
+-    return NULL;
++    return drm_init_failed(__LINE__);
+ 
+   crtc_res.props_info = static_cast<drmModePropertyRes **>
+                            (calloc(crtc_res.props->count_props,
+                            sizeof(crtc_res.props_info)));
+   if (!crtc_res.props_info)
+-    return NULL;
++    return drm_init_failed(__LINE__);
+   else
+     for (int j = 0; j < (int)crtc_res.props->count_props; ++j)
+       crtc_res.props_info[j] = drmModeGetProperty(drm_fd,
+@@ -838,13 +851,13 @@ static GRSurface* drm_init(minui_backend* backend __unused) {
+                      main_monitor_connector->connector_id,
+                      DRM_MODE_OBJECT_CONNECTOR);
+   if (!conn_res.props)
+-    return NULL;
++    return drm_init_failed(__LINE__);
+ 
+   conn_res.props_info = static_cast<drmModePropertyRes **>
+                          (calloc(conn_res.props->count_props,
+                          sizeof(conn_res.props_info)));
+   if (!conn_res.props_info)
+-    return NULL;
++    return drm_init_failed(__LINE__);
+   else {
+     for (int j = 0; j < (int)conn_res.props->count_props; ++j) {
+       conn_res.props_info[j] = drmModeGetProperty(drm_fd,
+@@ -864,7 +877,7 @@ static GRSurface* drm_init(minui_backend* backend __unused) {
+   for(uint32_t i = 0; i < number_of_lms; ++i) {
+     plane_res[i].plane = drmModeGetPlane(drm_fd, plane_options->planes[i]);
+     if (!plane_res[i].plane)
+-      return NULL;
++      return drm_init_failed(__LINE__);
+   }
+ 
+   for (uint32_t i = 0; i < number_of_lms; ++i) {
+@@ -889,7 +902,7 @@ static GRSurface* drm_init(minui_backend* backend __unused) {
+   if (drmModeCreatePropertyBlob(drm_fd, &main_monitor_crtc->mode, sizeof(drmModeModeInfo),
+       &crtc_res.mode_blob_id)) {
+     printf("failed to create mode blob\n");
+-    return NULL;
++    return drm_init_failed(__LINE__);
+   }
+ 
+   /* Save fb_prop_id*/
+@@ -903,6 +916,8 @@ static GRSurface* drm_init(minui_backend* backend __unused) {
+ }
+ 
+ static GRSurface* drm_flip(minui_backend* backend __unused) {
++    // A commit on a disabled CRTC would fail or power the panel up again.
++    if (current_blank_state) return draw_buf;
+     memcpy(drm_surfaces[current_buffer]->base.data,
+             draw_buf->data, draw_buf->height * draw_buf->row_bytes);
+     update_plane_fb();
+diff --git a/openrecoveryscript.cpp b/openrecoveryscript.cpp
+index c2ff0fe..9f02b4d 100755
+--- a/openrecoveryscript.cpp
++++ b/openrecoveryscript.cpp
+@@ -380,23 +380,20 @@ int OpenRecoveryScript::run_script_file(void) {
+ 				DataManager::SetValue("tw_action_text2", gui_parse_text("{@sideload}"));
+ 				install_cmd = -1;
+ 
+-				int wipe_cache = 0;
+ 				string result;
+ 
+ 				gui_msg("start_sideload=Starting ADB sideload feature...");
+ 
++				bool mtp_was_enabled = TWFunc::Toggle_MTP(false);
+ 				Device::BuiltinAction reboot_action = Device::REBOOT_BOOTLOADER;
++				// This already installs the package, see AdbInstallPackageHandler().
+ 				ret_val = twrp_sideload("/", &reboot_action);
+ 				if (ret_val != 0) {
+ 					if (ret_val == -2)
+ 						gui_err("need_new_adb=You need adb 1.0.32 or newer to sideload to this device.");
+ 					ret_val = 1; // failure
+-				} else if (TWinstall_zip(FUSE_SIDELOAD_HOST_PATHNAME, &wipe_cache) == 0) {
+-					if (wipe_cache)
+-						PartitionManager.Wipe_By_Path("/cache");
+-				} else {
+-					ret_val = 1; // failure
+ 				}
++				TWFunc::Toggle_MTP(mtp_was_enabled);
+ 				PartitionManager.Unlock_Block_Partitions();
+ 				PartitionManager.Update_System_Details();
+ 				sideload = 1; // Causes device to go to the home screen afterwards
+diff --git a/partition.cpp b/partition.cpp
+index 184cb16..3fc4aa2 100755
+--- a/partition.cpp
++++ b/partition.cpp
+@@ -1640,7 +1640,7 @@ bool TWPartition::Mount(bool Display_Error) {
+ 			Current_File_System = "tntfs";
+ 	}
+ 
+-	if (Mount_Read_Only)
++	if (Mount_Read_Only || Current_File_System == "erofs" || Current_File_System == "squashfs")
+ 		flags |= MS_RDONLY;
+ 
+ 	if (Fstab_File_System == "yaffs2") {
+diff --git a/partitionmanager.cpp b/partitionmanager.cpp
+index 2766b4c..77614ca 100755
+--- a/partitionmanager.cpp
++++ b/partitionmanager.cpp
+@@ -3717,7 +3717,9 @@ void TWPartitionManager::Unlock_Block_Partitions() {
+ 					continue;
+ 				}
+ 				if (ioctl(fd, BLKROSET, &OFF) == -1) {
+-					LOGERR("Unable to unlock %s: %s\n", block_device.c_str());
++					// Expected for partitions the kernel keeps locked.
++					LOGINFO("Unable to unlock %s: %s\n", block_device.c_str(), strerror(errno));
++					close(fd);
+ 					continue;
+ 				}
+ 				close(fd);
+diff --git a/twrpinstall/adb_install.cpp b/twrpinstall/adb_install.cpp
+index 5486b7e..f845c2f 100755
+--- a/twrpinstall/adb_install.cpp
++++ b/twrpinstall/adb_install.cpp
+@@ -29,6 +29,7 @@
+ #include <unistd.h>
+ 
+ #include <atomic>
++#include <chrono>
+ #include <functional>
+ #include <map>
+ #include <utility>
+@@ -63,7 +64,8 @@ pid_t GetMiniAdbdPid() {
+ 
+ static bool SetUsbConfig(const std::string& state) {
+   android::base::SetProperty("sys.usb.config", state);
+-  return android::base::WaitForProperty("sys.usb.state", state);
++  // Never wait forever: without USB the device can only be reached by hand.
++  return android::base::WaitForProperty("sys.usb.state", state, std::chrono::seconds(10));
+ }
+ 
+ // Parses the minadbd command in |message|; returns MinadbdCommand::kError upon errors.
+@@ -278,7 +280,7 @@ static void ListenAndExecuteMinadbdCommands(
+ static void CreateMinadbdServiceAndExecuteCommands(
+     const std::map<MinadbdCommand, CommandFunction>& command_map,
+     bool rescue_mode __unused, std::string install_file __unused) {
+-  signal(SIGPIPE, SIG_IGN);
++  auto old_sigpipe = signal(SIGPIPE, SIG_IGN);
+ 
+   android::base::unique_fd recovery_socket;
+   android::base::unique_fd minadbd_socket;
+@@ -313,6 +315,9 @@ static void CreateMinadbdServiceAndExecuteCommands(
+   // the usb state to be updated, which depends on sys.usb.ffs.ready=1 set in the adb daemon.
+   if (!SetUsbConfig("sideload")) {
+     LOG(ERROR) << "Failed to set usb config to sideload";
++    kill(child, SIGKILL);
++    waitpid(child, nullptr, 0);
++    signal(SIGPIPE, old_sigpipe);
+     return;
+   }
+ 
+@@ -332,13 +337,15 @@ static void CreateMinadbdServiceAndExecuteCommands(
+     }
+   }
+ 
+-  signal(SIGPIPE, SIG_DFL);
++  signal(SIGPIPE, old_sigpipe);
+ }
+ 
+   int twrp_sideload(const char* install_file, Device::BuiltinAction* reboot_action) {
+ 
+   // Save the usb state to restore after the sideload operation.
+-  std::string usb_state = android::base::GetProperty("sys.usb.state", "none");
++  // Turning MTP off just before this only starts the switch, sys.usb.state may still be the old one.
++  std::string usb_state = android::base::GetProperty("sys.usb.config", "none");
++  android::base::WaitForProperty("sys.usb.state", usb_state, std::chrono::seconds(10));
+   // Clean up state and stop adbd.
+   if (usb_state != "none" && !SetUsbConfig("none")) {
+     LOG(ERROR) << "Failed to clear USB config";

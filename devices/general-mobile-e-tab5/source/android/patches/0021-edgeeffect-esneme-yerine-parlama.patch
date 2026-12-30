@@ -1,0 +1,13 @@
+--- a/core/java/android/widget/EdgeEffect.java	2026-12-30 21:08:50.429909951 +0300
++++ b/core/java/android/widget/EdgeEffect.java	2026-12-30 21:08:50.449299163 +0300
+@@ -245,8 +245,8 @@
+                 attrs, com.android.internal.R.styleable.EdgeEffect);
+         final int themeColor = a.getColor(
+                 com.android.internal.R.styleable.EdgeEffect_colorEdgeEffect, 0xff666666);
+-        mEdgeEffectType = Compatibility.isChangeEnabled(USE_STRETCH_EDGE_EFFECT_BY_DEFAULT)
+-                ? TYPE_STRETCH : TYPE_GLOW;
++        // E-Tab 5 (Mali-450): stretch needs a full-screen layer, 47 ms instead of 17 ms per frame.
++        mEdgeEffectType = TYPE_GLOW;
+         a.recycle();
+ 
+         mPaint.setAntiAlias(true);

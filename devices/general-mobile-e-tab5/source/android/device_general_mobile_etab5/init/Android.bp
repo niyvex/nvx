@@ -1,0 +1,20 @@
+prebuilt_etc {
+    name: "init.etab5.rc",
+    src: "init.etab5.rc",
+    sub_dir: "init/hw",
+    vendor: true,
+}
+
+sh_binary {
+    name: "etab5_log",
+    src: "etab5_log.sh",
+    vendor: true,
+}
+
+// sys.use_memfd bir platform ozelligi; vendor_init yazamaz, init yazar
+prebuilt_etc {
+    name: "etab5_memfd.rc",
+    src: "etab5_memfd.rc",
+    sub_dir: "init",
+    system_ext_specific: true,
+}

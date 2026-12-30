@@ -1,0 +1,4 @@
+# Kapaliyken sarj ekrani /dev/dri klasorunu acar
+allow charger_type gpu_device:dir r_dir_perms;
+# Kapaliyken sarj modunda default_prop okuma reddi zararsiz (gunluk spamini onler)
+dontaudit charger_vendor default_prop:file r_file_perms;

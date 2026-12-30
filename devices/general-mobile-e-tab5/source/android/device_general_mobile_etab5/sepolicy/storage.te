@@ -1,0 +1,8 @@
+r_dir_file(fsck, sysfs_devices_block)
+
+# init.etab5.rc: acilis sirasinda read_ahead_kb ve acilis sonunda ondemand ayarlanir
+allow vendor_init sysfs_devices_block:dir search;
+allow vendor_init sysfs_devices_block:file rw_file_perms;
+
+# eMMC saglik dosyasi debugfs'te; okunmasi gerekmiyor
+dontaudit init debugfs_mmc:file { read open setattr getattr };

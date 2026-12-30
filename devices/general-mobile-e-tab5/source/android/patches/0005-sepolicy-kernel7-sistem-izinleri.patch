@@ -1,0 +1,16 @@
+diff --git a/private/access_vectors b/private/access_vectors
+index f91c1a4..3541a34 100644
+--- a/private/access_vectors
++++ b/private/access_vectors
+@@ -376,6 +376,11 @@ class system
+ 	syslog_console
+ 	module_request
+ 	module_load
++	firmware_load
++	kexec_image_load
++	kexec_initramfs_load
++	policy_load
++	x509_certificate_load
+ }
+ 
+ #

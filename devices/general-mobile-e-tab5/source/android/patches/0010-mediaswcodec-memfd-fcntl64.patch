@@ -1,0 +1,8 @@
+diff --git a/seccomp_policy/mediaswcodec.policy b/seccomp_policy/mediaswcodec.policy
+index 2fd877b..86dea58 100644
+--- a/seccomp_policy/mediaswcodec.policy
++++ b/seccomp_policy/mediaswcodec.policy
+@@ -1,2 +1,3 @@
+ mkdirat: 1
+ sched_getaffinity: 1
++fcntl64: 1

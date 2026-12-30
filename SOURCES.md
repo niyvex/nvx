@@ -23,6 +23,17 @@ sources are listed per device in [`devices/general-mobile-e-tab4/THIRD_PARTY.md`
 | F-Droid client 2.0.3 | GPL-3.0-or-later | https://gitlab.com/fdroid/fdroidclient | Shipped unmodified |
 | Busybox, Dropbear, Buildroot | GPL-2.0 / MIT | https://busybox.net , https://github.com/mkj/dropbear , https://buildroot.org | Test ramdisks only; not in the release images |
 
+## Used in release files: E-Tab 5
+
+| Project | Licence | Upstream | What nvx uses |
+|---|---|---|---|
+| linux-etab5, MT6592 / E-Tab 5 mainline port by Furkan Sonkaya (`sepkov`) | GPL-2.0 | https://github.com/sepkov/linux-etab5 | 24 commits under our E-Tab 5 kernel: clocks, pinctrl, SMP, USB PHY, PMIC wrapper, thermal, device trees |
+| BPI-Router-Linux by Frank Wunderlich (`frank-w`) | GPL-2.0 | https://github.com/frank-w/BPI-Router-Linux (branch `7.4-mt6625l`) | MediaTek CONSYS Wi-Fi/Bluetooth driver, adapted to MT6592 |
+| mt6592-hulkbuster (vendor kernel 3.4) | GPL-2.0 | https://github.com/sepkov/mt6592-hulkbuster | Hardware reference: registers, voltages, display and audio settings |
+| LineageOS 22.2 | Apache-2.0 and others | https://github.com/LineageOS | Android system; full project list in the device's `source/android/projects.tsv` |
+| TWRP 3.7.1 (twrp-12.1) | Apache-2.0 / GPL parts | https://github.com/TeamWin | Recovery |
+| mtkclient by B. Kerler | GPL-3.0 | https://github.com/bkerler/mtkclient | Protocol reference for `ilk-twrp.py` (GPL-3.0), which writes TWRP over USB for the first time |
+
 ## Not shipped, downloaded by the user
 
 | Project | Licence | Where |

@@ -1,0 +1,13 @@
+prebuilt_etc {
+    name: "fstab.etab5",
+    src: "fstab.etab5",
+    vendor: true,
+    ramdisk_available: true,
+}
+
+prebuilt_etc {
+    name: "fstab.nbd",
+    src: "fstab.nbd",
+    vendor: true,
+    ramdisk_available: true,
+}
