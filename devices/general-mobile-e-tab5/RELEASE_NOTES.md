@@ -40,7 +40,7 @@ Menü Türkçe açılır, **8** ile İngilizceye geçer. Bilgisayarda `adb` gere
 - Google uygulamaları adımında Kabuk'a verdiğiniz root iznini iş bitince kapatın.
 
 ### Wi-Fi/Bluetooth dosyaları
-MediaTek'in dört kapalı dosyasını dağıtmıyoruz. Betik onları tabletinizdeki Android 4.4.2'den ya da resmî EBA paketinden alır.
+MediaTek'in dört kapalı dosyasını dağıtmıyorum. Betik onları tabletinizdeki Android 4.4.2'den ya da resmî EBA paketinden alır.
 
 ## English
 
@@ -52,7 +52,7 @@ Works: Wi-Fi 2.4/5 GHz, Bluetooth audio, speaker, microphone, both cameras, touc
 
 Bu sürümdeki GPL ikililerinin kaynağı aynı sayfadaki `-source.tar.xz` dosyalarındadır. / The source of the GPL binaries is attached to this release.
 
-- **Furkan Sonkaya** ([sepkov/linux-etab5](https://github.com/sepkov/linux-etab5)): MT6592 ve E-Tab 5 mainline kernel uyarlaması, kernel'imizin temeli / the MT6592 and E-Tab 5 mainline port our kernel is based on
+- **Furkan Sonkaya** ([sepkov/linux-etab5](https://github.com/sepkov/linux-etab5)): MT6592 ve E-Tab 5 mainline kernel uyarlaması, kernel'imin temeli / the MT6592 and E-Tab 5 mainline port my kernel is based on
 - **Frank Wunderlich** ([frank-w/BPI-Router-Linux](https://github.com/frank-w/BPI-Router-Linux)): MediaTek Wi-Fi/Bluetooth sürücüsü / driver
 - **B. Kerler** ([mtkclient](https://github.com/bkerler/mtkclient)): ilk TWRP adımının dayandığı USB protokolü / the USB protocol behind the first TWRP step
 - LineageOS, TeamWin (TWRP), Mesa/Lima, Magisk, LiteGapps
