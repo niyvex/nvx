@@ -180,4 +180,9 @@ SHA-256: `405e409ba6bb38e9fb34d7cd0779c46d53e04e01be43ba1b0b84de58977df081`
 
 To write TWRP for the first time, the script also downloads the MediaTek loader (from the [mtkclient](https://github.com/bkerler/mtkclient) repository) and, on Windows, portable Python (python.org), and checks their SHA-256 values. Nothing is installed on your computer.
 
+## Frequently Asked Questions
+
+- **Are partition sizes changed?** No. The stock eMMC partition table is kept: `p5` (1 GB system) and `userdata` stay at their stock sizes; only the stock `cache` (512 MB) partition is reused for `/vendor`. There is no repartition risk and you can return to stock Android 4.4.2.
+- **Can I flash a ZIP from TWRP without a PC?** Not for now. Proprietary MediaTek Wi-Fi/Bluetooth firmware cannot be redistributed, so the PC script extracts them from your tablet's stock 4.4.2 (or the official EBA package), makes a backup, and flashes safely.
+
 No warranty. You use it at your own risk.

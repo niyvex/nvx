@@ -179,4 +179,9 @@ SHA-256: `405e409ba6bb38e9fb34d7cd0779c46d53e04e01be43ba1b0b84de58977df081`
 
 Betik ilk TWRP yazımı için MediaTek yükleyicisini ([mtkclient](https://github.com/bkerler/mtkclient) deposundan), Windows'ta ayrıca taşınabilir Python'u (python.org) indirir ve SHA-256 değerlerini denetler. Bilgisayara program kurulmaz.
 
+## Sıkça Sorulan Sorular
+
+- **Bölüm (partition) boyutları değişiyor mu?** Hayır. `p5` (`1 GB` system) ve `userdata` stok boyutunda kalır; yalnızca stok `cache` (`512 MB`) bölümü `/vendor` için yeniden kullanılır. Repartition riski yoktur ve stok Android 4.4.2'ye tek komutla dönülebilir.
+- **Bilgisayar olmadan TWRP'den ZIP kurulabilir mi?** Şimdilik hayır. Kapalı MediaTek Wi-Fi/Bluetooth dosyaları lisans gereği dağıtılamadığı için betik bunları tabletin kendi stok 4.4.2 sisteminden (ya da resmî EBA paketinden) çıkarır, yedeğini alır ve sistemi güvenli şekilde yazar.
+
 Garanti yoktur, sorumluluk kullanana aittir.
