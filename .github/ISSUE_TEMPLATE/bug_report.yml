@@ -7,20 +7,45 @@ body:
       value: |
         **Kişisel bilgi paylaşmayın.** E-posta, telefon numarası, seri numarası, IMEI, MAC/IP adresi, Google hesap/GSF kimliği, konum veya kişisel dosya adı yazmayın; loglarda bunları silin ya da `***` ile değiştirin.
         **Do not share personal data.** No email, phone number, serial number, IMEI, MAC/IP address, Google account/GSF ID, location or personal file names; remove or mask them (`***`) in logs.
-  - type: input
+  - type: dropdown
     id: device
     attributes:
       label: Cihaz modeli / Device model
-      description: Örn. General Mobile E-Tab 4 (yan micro-USB) / e.g. General Mobile E-Tab 4 (side micro-USB)
+      description: Sorun yaşadığınız tableti seçin. / Select your tablet model.
+      options:
+        - General Mobile E-Tab 5 (MT6592)
+        - General Mobile E-Tab 4 (yan micro-USB / side micro-USB)
+        - Diğer / Other
     validations:
       required: true
   - type: input
     id: version
     attributes:
       label: nvx sürümü / nvx version
-      description: Ayarlar → Tablet hakkında → Derleme numarası, ya da release etiketi (örn. e-tab4-nvx1) / Settings → About → Build number, or release tag
+      description: Ayarlar → Tablet hakkında → Derleme numarası, ya da sürüm etiketi (örn. e-tab5-nvx1, e-tab4-nvx1.1) / Settings → About → Build number, or release tag
     validations:
       required: true
+  - type: dropdown
+    id: host_os
+    attributes:
+      label: Bilgisayar işletim sistemi / Computer OS
+      description: Kurulumda veya hata kaydı alırken kullandığınız bilgisayar. / OS used for installing or collecting logs.
+      options:
+        - Windows 11
+        - Windows 10
+        - Linux
+        - Diğer / Kullanmadım (Other / None)
+  - type: dropdown
+    id: previous_rom
+    attributes:
+      label: Önceki tablet yazılımı / Previous software
+      description: Bu nvx sürümünü kurmadan önce tablette ne yüklüydü? / What was on the tablet before this nvx build?
+      options:
+        - Stok Android 4.4.2 (E-Tab 5)
+        - Stok Android 4.2.2 (E-Tab 4)
+        - Önceki bir nvx sürümü / Previous nvx build
+        - Başka özel ROM / Other custom ROM
+        - Bilmiyorum / Unknown
   - type: textarea
     id: steps
     attributes:
@@ -41,5 +66,5 @@ body:
     id: logs
     attributes:
       label: Log (isteğe bağlı) / Logs (optional)
-      description: "`adb logcat -d` veya kurulum betiğinin log dosyası. Göndermeden önce kişisel bilgileri silin. / `adb logcat -d` or the install script log. Remove personal data first."
+      description: "Kurulum betiğinin `logs/` klasöründeki günlük, `adb logcat -d` veya yeniden başlama sorunu varsa `adb shell cat /sys/fs/pstore/console-ramoops-0`. Göndermeden önce kişisel bilgileri silin. / Installer log, `adb logcat -d`, or `console-ramoops-0` for crashes. Remove personal data first."
       render: text
