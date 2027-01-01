@@ -24,7 +24,7 @@ $Script:DeviceScript = Join-Path $Script:Pkg "device\willow-twrp.sh"
 $Script:TwrpImg      = "twrp-3.7.0_9-nvx1.img"
 $Script:Bl02Img      = "bl02-v3-nvx1.img"
 $Script:Bl02RamImg   = "bl02-ram-nvx1.img"
-$Script:BootImg      = "boot-7.1.1-nvx1.img"
+$Script:BootImg      = "boot-7.1.1-nvx1.2.img"
 $Script:SystemImg    = "system-10go-nvx1.1.img"
 $Script:UrlStock     = "https://cdnvideo.eba.gov.tr/ETAB4/Yandan_sarjli_etab4.zip"
 $Script:StockZipPath = ""
@@ -1200,9 +1200,10 @@ function Invoke-Update {
   }
 
   Write-NvxLog "== 2/7 confirmation"
-  Write-NvxLog "Only the system partition (p9) is replaced by $($Script:SystemImg)."
-  Write-NvxLog "Apps, settings, photos, Magisk and LiteGapps (/data, p8) are KEPT. Requires nvx1 or newer installed."
-  Write-NvxLog "A copy of the old p9 is saved first to: $Backup"
+  Write-NvxLog "The system partition (p9) is replaced by $($Script:SystemImg) and boot (p8) by $($Script:BootImg)."
+  Write-NvxLog "Apps, settings and photos (/data) are KEPT. Requires nvx1 or newer installed."
+  Write-NvxLog "If Magisk / LiteGapps are installed, reinstall Magisk after booting (menu 4 -> Magisk or Magisk app)."
+  Write-NvxLog "A copy of the old p9 and first 16 MiB of p8 is saved first to: $Backup"
   if ($Apply -and -not $Yes) {
     if (-not (Confirm-Yes "Type yes (or evet) to continue")) { Write-NvxLog "cancelled"; return 1 }
   }
@@ -1236,9 +1237,10 @@ function Invoke-Update {
   Write-NvxLog "eMMC: $mmc"
   if ($Apply -and $mmc -notmatch '^mmcblk[01]$') { Write-NvxLog "ERROR: eMMC layout check failed ($mmc)"; return 1 }
 
-  Write-NvxLog "== 4/7 backup of the current system partition p9 (~700 MB) to $Backup"
+  Write-NvxLog "== 4/7 backup of the current system (p9, ~700 MB) and boot (p8, 16 MiB) to $Backup"
   if ($Apply) { [IO.Directory]::CreateDirectory($Backup) | Out-Null } else { Write-NvxLog "DRYRUN: mkdir `"$Backup`"" }
   $dst = Join-Path $Backup "p9.img"
+  $dstP8 = Join-Path $Backup "p8.img"
   $pBytes = if ($Apply) { Get-Etab4PartBytes 9 } else { 0L }
   $rc = Invoke-AdbPullProgress $Apply "4/7" "Yedek p9" "/dev/block/${mmc}p9" $dst $pBytes
   if ($Apply -and $rc -ne 0) {
@@ -1246,7 +1248,14 @@ function Invoke-Update {
     if ((Wait-AdbState "recovery" 30) -and (Wait-TwrpReady)) { $rc = Invoke-AdbPullProgress $Apply "4/7" "Yedek p9" "/dev/block/${mmc}p9" $dst $pBytes }
   }
   if ($Apply -and $rc -ne 0) { Write-NvxLog "ERROR: backup pull p9 failed; nothing was written"; return 1 }
-  if ($Apply) { Write-LinesLF (Join-Path $Backup "SHA256SUMS") @("$(Get-Sha256 $dst)  p9.img") }
+  if ($Apply) {
+    if ((Run-CmdStep $Apply "adb" @("shell", "dd if=/dev/block/${mmc}p8 of=/tmp/p8-bak.img bs=1048576 count=16")) -ne 0) { Write-NvxLog "ERROR: backup dd p8 failed"; return 1 }
+    if ((Run-CmdStep $Apply "adb" @("pull", "/tmp/p8-bak.img", $dstP8)) -ne 0) { Write-NvxLog "ERROR: backup pull p8 failed"; return 1 }
+    Run-CmdStep $Apply "adb" @("shell", "rm -f /tmp/p8-bak.img") | Out-Null
+    Write-LinesLF (Join-Path $Backup "SHA256SUMS") @("$(Get-Sha256 $dst)  p9.img", "$(Get-Sha256 $dstP8)  p8.img")
+  } else {
+    Write-NvxLog "DRYRUN: adb pull /dev/block/${mmc}p8 `"$dstP8`""
+  }
 
   Write-NvxLog "== 5/7 staging on /data WITHOUT formatting (needs 900 MB free) and firmware"
   if ((Run-CmdStep $Apply "adb" @("shell", "sh /tmp/willow-twrp.sh stage-keep 900")) -ne 0 -and $Apply) {
@@ -1265,20 +1274,24 @@ function Invoke-Update {
     }
   }
 
-  Write-NvxLog "== 6/7 copy $($Script:SystemImg)"
+  Write-NvxLog "== 6/7 copy $($Script:SystemImg) and $($Script:BootImg)"
   if ((Invoke-AdbPushWithInfo $Apply "6/7" "Sistem imaji (system.img)" (Join-Path $Script:Pkg $Script:SystemImg) "/data/stage/system.img") -ne 0 -and $Apply) { return 1 }
+  if ((Invoke-AdbPushWithInfo $Apply "6/7" "Cekirdek imaji (boot.img)" (Join-Path $Script:Pkg $Script:BootImg) "/data/stage/boot.img") -ne 0 -and $Apply) { return 1 }
 
-  Write-NvxLog "== 7/7 write p9, verify, firmware, clean up"
+  Write-NvxLog "== 7/7 write p9 + p8, verify, firmware, clean up"
   if ((Invoke-AdbShellProgress $Apply "7/7" "p9 yaziliyor (system.img)" "sh /tmp/willow-twrp.sh write /data/stage/system.img 9") -ne 0 -and $Apply) { return 1 }
+  if ((Invoke-AdbShellProgress $Apply "7/7" "p8 yaziliyor (boot.img)" "sh /tmp/willow-twrp.sh write /data/stage/boot.img 8") -ne 0 -and $Apply) { return 1 }
   if ((Invoke-AdbShellProgress $Apply "7/7" "Firmware p9'a kopyalaniyor" "sh /tmp/willow-twrp.sh fw /data/stage/fw") -ne 0 -and $Apply) { return 1 }
   if ((Run-CmdStep $Apply "adb" @("shell", "sh /tmp/willow-twrp.sh unstage")) -ne 0 -and $Apply) { return 1 }
-  Write-NvxLog "Backup of the old p9: $Backup"
+  Write-NvxLog "Backup of the old p9 and p8 (16 MiB): $Backup"
+  Write-NvxLog "NOTE: If Magisk + LiteGapps were installed, reinstall Magisk after reboot (menu 4 -> Magisk or Magisk app)."
   Run-CmdStep $Apply "adb" @("shell", "reboot") | Out-Null
   if ($Apply) {
     Set-NvxTitle "E-Tab 4 Guncelleme [TAMAMLANDI - 7/7]"
     Show-NvxBanner "OK" "GUNCELLEME TAMAMLANDI (7/7) - KABLOYU ARTIK CEKEBILIRSINIZ" @(
       "Tablet yeniden basliyor; ilk acilis uygulamalari hazirladigi icin 2-5 dakika surebilir.",
-      "Veriler ve uygulamalar korundu. Eski p9 yedegi: $Backup",
+      "Veriler ve uygulamalar korundu. Magisk kuruluysa acilista Magisk'i yeniden yukleyin.",
+      "Eski p9 ve p8 yedegi: $Backup",
       "Gunluk: $env:NVX_LOG"
     )
   }

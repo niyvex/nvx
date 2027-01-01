@@ -1,115 +1,56 @@
-# e-tab4-nvx1.1
+# e-tab4-nvx1.2
 
-> Veri koruyarak güncelleme bir tablette Linux'tan (`nvx.sh`) sınandı: veriler, uygulamalar, Magisk ve LiteGapps korundu.
-> Windows'taki aynı seçenek (menü 1 → 7) **deneysel**, henüz denenmedi. / The data-keeping update was tested on a tablet from Linux; the Windows entry (menu 1 → 7) is **experimental**, not yet tried.
+> Yalnız **yandan micro-USB ile şarj olan** General Mobile E-Tab 4 (`mehmet`, `willow`) içindir. Alttan 30 pinli E-Tab 4 ve E-Tab 5'e kurmayın.
+> For the side micro-USB charging General Mobile E-Tab 4 (`mehmet`, `willow`) only.
 
 ## Türkçe
 
-nvx1.1, nvx1'in düzeltme sürümüdür. Yalnız Android sistem imajı (p9) değişti; çekirdek, TWRP ve
-ikinci U-Boot nvx1 ile aynıdır. Derleme numarası: `nvx1.1`.
+`nvx1.2`, **`nvx1.1`'in çekirdek (kernel) güncelleme sürümüdür.** Android sistem imajı (`p9`), TWRP ve ikinci U-Boot `nvx1.1` ile aynıdır; yalnızca açılış/çekirdek imajı (`p8`: `boot-7.1.1-nvx1.2.img`) ve güncelleme betikleri (`nvx.sh`/`nvx.ps1`) yenilendi. Derleyici: Clang 23.1.8.
 
 **Değişiklikler**
-- **Facebook Lite çökmesi düzeldi.** nvx1'de Facebook Lite açılışta çöküyordu: Android Go yapılandırması
-  ana ekran widget servisini (`android.software.app_widgets`) içermiyor, widget kullanan uygulamalar
-  `AppWidgetManager` boş gelince kapanıyordu. nvx1.1 bu özelliği ekliyor, widget servisi çalışıyor.
-- **Dosyalar uygulaması "Dahili depolama"yı gösteriyor.** nvx1'de menüden "Dahili depolamayı göster"
-  seçilmeden görünmüyordu (AOSP varsayılanı). Artık varsayılan olarak açık.
-- **Simgesi olmayan uygulamalara otomatik simge yok.** Başlatıcı simgesi olmayan uygulamalar
-  (ör. LiteGapps'teki Google paket doğrulayıcı) artık ana ekranda kendiliğinden simge almıyor
-  (`show_hidden_icon_apps_enabled` varsayılanı 0; mevcut kurulumlarda da geçerli).
-- Paketteki `README.md` ve `kurulum.txt` güncellendi: "taslak" ibaresi yok, test-keys uyarısı var,
-  "nvx1'den güncelleme" bölümü eklendi.
-- Kurulum menüsüne **"Yalnız sistemi güncelle"** eklendi (Linux: Kurulum → 6, Windows: Kurulum → 7 — Windows'ta deneysel,
-  komut satırı `nvx.sh update --apply` / `nvx.cmd update --apply`).
+- **Ekran açıkken ani yeniden başlama düzeltmesi (`drm_crtc.c:161`):** resmî Linux yaması [`cb104d395da4`](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=cb104d395da48d965665fefe8502f71b6e7e3733) (André Draszik, GPL-2.0) uygulandı. `SYNC_IOC_FILE_INFO` ile kare bitiş yarışı kaynaklı `BUG_ON` / 5 sn panic döngüsünü önler.
+- **3 üst akım `brcmfmac` Wi-Fi düzeltmesi (GPL-2.0):**
+  - `149103e79a24` — AMPDU sıralama dizini sınır kontrolü
+  - `22da4da4f8e7` — `MACDESC_ADD` arayüz dizini sınır kontrolü
+  - `c17ca1e41785` — bozuk glom üst çerçevesinin güvenli atılması
+- **Güncelleme betikleri (`nvx.sh`, `nvx.ps1`):** `update` adımı artık `p9` (system) ile birlikte **`p8` (`boot-7.1.1-nvx1.2.img`)** bölümünü de önce yedekleyerek (`p8.img`, ilk 16 MiB) SHA-256 doğrulamalı yazar.
+- **Canlı doğrulama (gerçek E-Tab 4, `7.1.1-nvx1.2-d2`):** `7 sa 29 dk` kesintisiz uptime, ekran açıkken `6/6` Wi-Fi aç/kapa (`5 s`, `%0` kayıp), `60/60` 1400 B hızlı ping (`%0` kayıp), `5/5` uyku/uyandırma, `monkey 300`, `2/2` sensör, BT `ON`, `0` tombstone, `0` yeni ANR, `0` kernel hatası. *(Bu sürümde `android_usb`/MTP değişikliği yer almaz; yayınlanan çekirdek yalnızca yukarıdaki 4 test edilmiş yamayı içerir.)*
 
-**Nasıl güncellenir**
-- **nvx1 kuruluysa (veriler korunur):** menü → Kurulum → "Yalnız sistemi güncelle". Yalnız p9 yazılır;
-  uygulamalar, ayarlar, fotoğraflar, Magisk ve LiteGapps **korunur**. Betik önce eski p9'u
-  `backup-update-<tarih>` klasörüne yedekler ve Wi-Fi/BT/video firmware'ini eski sistemden yenisine
-  taşır. İlk açılış 2-5 dakika sürebilir. Önemli dosyaları yine de önce bilgisayara kopyalayın.
-  Magisk'te "Kabuk" (Shell) için kalıcı root izni verdiyseniz işiniz bitince kaldırın.
-- **Stok Android 4.2.2'den ya da ilk kurulum:** nvx1'deki gibi tam kurulum (Kurulum → 5). Tablet silinir.
+**Nasıl güncellenir?**
+- **Hızlı yol (`nvx1.1` kuruluysa, yalnız 9 MB):** sürüm sayfasından `boot-7.1.1-nvx1.2.img` dosyasını indirin. TWRP'de `p8` (boot) bölümünün ilk 16 MiB yedeğini alın, ardından `boot-7.1.1-nvx1.2.img` dosyasını `p8`'e yazın (ör. TWRP kabuğunda `dd if=/data/local/tmp/boot-7.1.1-nvx1.2.img of=/dev/block/mmcblk1p8 bs=4096 conv=fsync && sync` — cihazınızda `mmcblk0` ise önce `ls /dev/block/mmcblk*` ile doğrulayın!).
+- **Tam paketle güncelleme (veriler korunur):** `E-Tab4-nvx1.2.zip` → menü → **1 Kurulum** → **6 Yalnız sistemi güncelle** (Windows: **1 → 7**, deneysel). `p9` ve `p8` birlikte güncellenir.
+- **İlk kurulum (stok 4.2.2):** `E-Tab4-nvx1.2.zip` → menü → **1 Kurulum** → **5 Hepsini sırayla** (tüm veriler silinir).
+- **ÖNEMLİ (Magisk + LiteGapps):** Yeni `boot-7.1.1-nvx1.2.img` temizdir (Magisk içermez). Magisk / LiteGapps kuruluysa açılış öncesi veya sonrası **Magisk'i yeniden yükleyin** (aksi halde LiteGapps modülü devre dışı kalır).
 
 **Bilinen sorunlar**
-- Sistem AOSP'nin herkese açık test anahtarlarıyla (test-keys) imzalı; yalnız güvendiğiniz
-  kaynaklardan uygulama kurun. Kendi anahtarlar nvx2'de.
-- USB hata ayıklama (ADB) varsayılan açık (RSA onayı ister).
-- Wi-Fi ekran kapalıyken (uykuda) ağdan ayrılıyor (firmware'de WoWLAN yok).
-- 1080p video akıcı değil (720p donanım çözme akıcı).
-- Pusula sürücüsü yok; ışık sensörü değerleri yaklaşık.
-- Dosyalar uygulamasında yatay ekranda yeniden adlandırırken yazılan metin görünmüyor.
-- İndirilen APK'yi "İndirilenler" görünümünden açmak bazı sitelerde "Dosya açılamıyor" diyor;
-  Dahili depolama → Download klasöründen açın.
-- Stok Android 4'te `adb reboot recovery` kullanmayın ("Komut yok" döngüsü).
-- 1 GB RAM: ağır web sayfalarında tarayıcı kapanabilir; LiteGapps boş RAM'i azaltır.
-- nvx1'deki Facebook Lite çökmesi nvx1.1'de **düzeldi**.
+- Android açıkken MTP henüz yok (dosya aktarımı için `adb push`/`pull` veya TWRP kullanın).
+- `SDIO CIS 0x20` boş okuma sorunu yaşayan farklı anakart/modül revizyonları için kullanıcıdan tam `dmesg` bekleniyor.
+- Wi-Fi ekran kapalıyken (uykuda) ağdan ayrılıyor (BCM4334 PNO/WoWLAN yok).
+- Sistem AOSP `test-keys` ile imzalıdır; ADB varsayılan açıktır; 1 GB RAM ve 1080p video sınırları `nvx1.1` ile aynıdır.
+
+---
 
 ## English
 
-nvx1.1 is a fix release of nvx1. Only the Android system image (p9) changed; kernel, TWRP and the
-secondary U-Boot are the same as in nvx1. Build number: `nvx1.1`.
+`nvx1.2` is a **kernel update** on top of `nvx1.1`. The Android system image (`p9`), TWRP and secondary U-Boot are unchanged; only the boot/kernel image (`p8`: `boot-7.1.1-nvx1.2.img`) and updater scripts (`nvx.sh`/`nvx.ps1`) were updated. Built with Clang 23.1.8.
 
 **Changes**
-- **Facebook Lite no longer crashes.** Android Go leaves out the app widget service
-  (`android.software.app_widgets`); apps that use `AppWidgetManager` without a null check crashed.
-  nvx1.1 declares the feature and the widget service runs.
-- **Files shows "Internal storage"** by default (in nvx1 only after "Show internal storage" in its menu).
-- **No automatic launcher icon for apps that have none** (e.g. Google's package verifier from LiteGapps):
-  `show_hidden_icon_apps_enabled` defaults to 0, also on existing installs.
-- Package `README.md`/`kurulum.txt`: no draft note, test-keys warning, new "Updating from nvx1" section.
-- New menu entry **"Update the system only"** (Linux Install → 6, Windows Install → 7 — experimental on Windows;
-  `nvx.sh update --apply` / `nvx.cmd update --apply`).
+- **Screen-on reboot fix (`drm_crtc.c:161`):** upstream Linux commit [`cb104d395da4`](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=cb104d395da48d965665fefe8502f71b6e7e3733) (André Draszik, GPL-2.0), fixing the `SYNC_IOC_FILE_INFO` fence race `BUG_ON` / 5 s panic.
+- **3 upstream `brcmfmac` Wi-Fi fixes (GPL-2.0):** `149103e79a24` (AMPDU reorder bounds), `22da4da4f8e7` (`MACDESC_ADD` interface bounds), `c17ca1e41785` (drop malformed glom superframe).
+- **Updater scripts (`nvx.sh`, `nvx.ps1`):** `update` now backs up the first 16 MiB of `p8` and writes `boot-7.1.1-nvx1.2.img` alongside `p9` with SHA-256 read-back verification.
+- **Verification (real E-Tab 4):** `7 h 29 m` uptime, `6/6` Wi-Fi toggles with screen awake (`5 s`, `0%` loss), `60/60` 1400 B pings (`0%` loss), `5/5` sleep/wake, `monkey 300`, `2/2` sensors, BT `ON`, `0` tombstones, `0` new ANRs, `0` kernel errors.
 
-**How to update**
-- **nvx1 installed (data kept):** menu → Install → "Update the system only". Only p9 is written; apps,
-  settings, photos, Magisk and LiteGapps are **kept**. The old p9 is saved to `backup-update-<date>` first and
-  the Wi-Fi/BT/video firmware is carried over. First boot takes 2-5 minutes. Copy important files first anyway.
-  If Magisk grants root to "Shell", remove that grant when you are done.
-- **From stock Android 4.2.2 / first install:** full install as for nvx1 (Install → 5). This erases the tablet.
+**Updating:** Use `boot-7.1.1-nvx1.2.img` (9 MB) for a quick kernel-only update from `nvx1.1`, or `E-Tab4-nvx1.2.zip` (`nvx.sh update --apply`). **If Magisk / LiteGapps are installed**, reinstall Magisk so your modules remain active (the published boot image is clean/unrooted).
 
-**Known issues:** public AOSP test-keys signature (own keys in nvx2); ADB on by default; Wi-Fi disconnects
-while asleep; 1080p video not smooth; no compass driver; Files rename box in landscape; APKs from the
-"Downloads" view may not open (use Internal storage → Download); no `adb reboot recovery` on stock
-Android 4; 1 GB RAM limits heavy web pages. The Facebook Lite crash of nvx1 is **fixed**.
+**GPL-2.0 source:** `linux-7.1.1-nvx1.2-source.tar.xz` is attached to this release. Patches and `.config` are in `devices/general-mobile-e-tab4/source/`.
 
 ## SHA-256
 
 ```
-0cc26f19eb121f5f78879fb943a6b5f108c077efa97c493b960725b4d90fa651  E-Tab4-nvx1.1.zip
-1e7139e9852c3ba3547ff226a21900ddc511514c4c3acc425d0f11335238d13b  E-Tab4-nvx1.1.tar.xz
-fc7822686b55bf0a6d3edf63d9db270137513566a569f1d871c34c0d288ba390  E-Tab4-nvx1.1-scripts.zip
-77edf67b7460e2d390f7027001b6f32f311071709ce3f8e4a8661cda2eab9db6  E-Tab4-nvx1.1-images.zip
-3bcd8a7b1698a6c51c0d0036face10ea3291bd113f9ff67bacdc23e5a63c17e9  system-10go-nvx1.1.img (inside the zip)
+54379327ad00219b9569b5cb35979ecbc9af8221091e526f832afb085a74ef09  E-Tab4-nvx1.2.zip
+80a8b5a08b1a19dccbf83a259d2c07ae4e5a3aefcd58e24303d4468c0a07eb48  boot-7.1.1-nvx1.2.img
+cdb9818da1a0c93966108636485adac55be8c0de70c621d8711858d9cd44e35c  E-Tab4-nvx1.2-scripts.zip
+734f1bd94bad267ad9f602a9d68462abd5044e5db48c1a490d5bfef93dcba2ef  linux-7.1.1-nvx1.2-source.tar.xz
 ```
-VirusTotal: [`E-Tab4-nvx1.1-scripts.zip`](https://www.virustotal.com/gui/file/fc7822686b55bf0a6d3edf63d9db270137513566a569f1d871c34c0d288ba390) (no vendor flagged it) · [`E-Tab4-nvx1.1.zip`](https://www.virustotal.com/gui/file/0cc26f19eb121f5f78879fb943a6b5f108c077efa97c493b960725b4d90fa651) (no vendor flagged it)
 
-Unchanged images (same as nvx1): `twrp-3.7.0_9-nvx1.img` ce806a7b…, `boot-7.1.1-nvx1.img` 0f0ffedb…,
-`bl02-v3-nvx1.img` 66229aed…, `bl02-ram-nvx1.img` 2a6ae852….
-
----
-
-# e-tab4-nvx1
-
-First release for the General Mobile E-Tab 4: Android 10 Go (user build), Linux 7.1.1, TWRP 3.7.0_9,
-secondary U-Boot v3. Only for the E-Tab 4 with side micro-USB charging (`mehmet`); not for the bottom
-30-pin E-Tab 4/E-Tab 5 models.
-
-**Guide (English + Türkçe):** https://github.com/niyvex/nvx/tree/main/devices/general-mobile-e-tab4
-(full Turkish guide: [`kurulum.txt`](https://github.com/niyvex/nvx/blob/main/devices/general-mobile-e-tab4/kurulum.txt)).
-Install, checks and the way back to stock Android 4.2.2 are there and in the package's `README.md`/`kurulum.txt`.
-Release files and their SHA-256: see the list on this page.
-
-**Before you install:** installing erases everything on the tablet. The Android image is signed with
-AOSP's public test keys: install apps only from sources you trust. USB debugging is on after install.
-
-**Source code:** the GPL/LGPL source of every binary is attached to this release
-(`linux-7.1.1-nvx1-source.tar.xz`, `linux-7.1.1-twrp-source.tar.xz`, `u-boot-bl02-source.tar.xz`,
-`android-and-twrp-userspace-source.tar.xz`, `gpl-third-party-source.tar.xz`); build steps in [`BUILDING.md`](https://github.com/niyvex/nvx/blob/main/BUILDING.md),
-configs and our changes in `devices/general-mobile-e-tab4/source/` of the repository.
-
-**No warranty.** Unofficial software, not affiliated with General Mobile or the Ministry of National
-Education. You use it at your own risk.
-
-VirusTotal scans (15 Dec 2026):
-- `E-Tab4-nvx1.zip` (0/60): https://www.virustotal.com/gui/file/ce784c7658fb97c0a45476dab125466f638ca17009f797e70c0c43c61364fe17
-- `E-Tab4-nvx1-scripts.zip` (0/64): https://www.virustotal.com/gui/file/02d3165e5cec66bc4acaa13cf668112172d4cfec28cc9b8419f168deb4d4791b
+No warranty. Not affiliated with General Mobile or the Ministry of National Education.

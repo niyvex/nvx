@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# nvx.sh - E-Tab 4 (Exynos 4412) nvx1.1 Linux tool and menu.
+# nvx.sh - E-Tab 4 (Exynos 4412) nvx1.2 Linux tool and menu.
 # All Linux functions (checksums, file picker, firmware extraction, stock zip preparation,
 # install, RAM test, restore, optional Magisk/LiteGapps) live here.
 # Run with no arguments for the interactive menu, or pass a subcommand:
@@ -18,7 +18,7 @@ DEV_SCRIPT="$PKG/device/willow-twrp.sh"
 TWRP_IMG=twrp-3.7.0_9-nvx1.img
 BL02_IMG=bl02-v3-nvx1.img
 BL02_RAM_IMG=bl02-ram-nvx1.img
-BOOT_IMG=boot-7.1.1-nvx1.img
+BOOT_IMG=boot-7.1.1-nvx1.2.img
 SYSTEM_IMG=system-10go-nvx1.1.img
 URL_STOCK=https://cdnvideo.eba.gov.tr/ETAB4/Yandan_sarjli_etab4.zip
 STOCK=""; MAGISK=""; LITEGAPPS=""
@@ -567,9 +567,10 @@ do_update() {
   fi
 
   say "2/7 confirmation"
-  echo "Only the system partition (p9) is replaced by $SYSTEM_IMG."
-  echo "Apps, settings, photos, Magisk and LiteGapps (/data, p8) are KEPT. Requires nvx1 or newer installed."
-  echo "A copy of the old p9 is saved first to: $bk"
+  echo "The system partition (p9) is replaced by $SYSTEM_IMG and boot (p8) by $BOOT_IMG."
+  echo "Apps, settings and photos (/data) are KEPT. Requires nvx1 or newer installed."
+  echo "If Magisk / LiteGapps are installed, reinstall Magisk after booting (menu 4 -> Magisk or Magisk app)."
+  echo "A copy of the old p9 and first 16 MiB of p8 is saved first to: $bk"
   if [ $apply = 1 ] && [ $yes = 0 ]; then
     local a; read -r -p "Type yes (or evet) to continue: " a || return 1
     answer_ok "$a" || { die "cancelled"; return 1; }
@@ -605,7 +606,7 @@ do_update() {
     case "$mmc" in mmcblk[01]) echo "eMMC: $mmc";; *) die "eMMC layout check failed: $mmc"; return 1;; esac
   else echo "DRYRUN: adb shell sh /tmp/willow-twrp.sh detect"; fi
 
-  say "4/7 backup of the current system partition p9 (~700 MB) to $bk"
+  say "4/7 backup of the current system (p9, ~700 MB) and boot (p8, 16 MiB) to $bk"
   run_i mkdir -p "$bk" || return 1
   if [ $apply = 1 ]; then
     local pb; pb=$(part_bytes 9)
@@ -613,9 +614,13 @@ do_update() {
       echo "UYARI: backup pull p9 kesildi; TWRP USB beklenip 1 kez yeniden deneniyor..."
       wait_twrp_ready && adb_pull_progress "4/7" "Yedek p9" "/dev/block/${mmc}p9" "$bk/p9.img" "$pb" || return 1
     fi
-    (cd "$bk" && sha256sum p9.img > SHA256SUMS && cat SHA256SUMS)
+    run_i adb shell "dd if=/dev/block/${mmc}p8 of=/tmp/p8-bak.img bs=1048576 count=16" || return 1
+    run_i adb pull /tmp/p8-bak.img "$bk/p8.img" || return 1
+    run_i adb shell "rm -f /tmp/p8-bak.img" || true
+    (cd "$bk" && sha256sum p9.img p8.img > SHA256SUMS && cat SHA256SUMS)
   else
     run_i adb pull "/dev/block/${mmc}p9" "$bk/p9.img" || return 1
+    run_i adb pull "/dev/block/${mmc}p8" "$bk/p8.img" || return 1
   fi
 
   say "5/7 staging on /data WITHOUT formatting (needs 900 MB free) and firmware"
@@ -627,24 +632,29 @@ do_update() {
     dev_i fw-save /data/stage/fw || { dev_i unstage; die "no firmware in the tablet's p9 and no verified firmware folder (menu 1 -> 1); nothing was written"; return 1; }
   fi
 
-  say "6/7 copy $SYSTEM_IMG to the tablet"
+  say "6/7 copy $SYSTEM_IMG and $BOOT_IMG to the tablet"
   run_i adb push "$PKG/$SYSTEM_IMG" /data/stage/system.img || return 1
+  run_i adb push "$PKG/$BOOT_IMG" /data/stage/boot.img || return 1
 
-  say "7/7 write p9, verify, firmware, clean up"
+  say "7/7 write p9 + p8, verify, firmware, clean up"
   if [ $apply = 1 ]; then
     dev_progress "7/7" "p9 yaziliyor (system.img)" "sh /tmp/willow-twrp.sh write /data/stage/system.img 9" || return 1
+    dev_progress "7/7" "p8 yaziliyor (boot.img)" "sh /tmp/willow-twrp.sh write /data/stage/boot.img 8" || return 1
     dev_progress "7/7" "Firmware p9'a kopyalaniyor" "sh /tmp/willow-twrp.sh fw /data/stage/fw" || return 1
   else
     dev_i write /data/stage/system.img 9 || return 1
+    dev_i write /data/stage/boot.img 8 || return 1
     dev_i fw /data/stage/fw || return 1
   fi
   dev_i unstage || return 1
-  echo "Backup of the old p9: $bk (way back: write p9.img to p9 the same way)"
+  echo "Backup of the old p9 and p8 (16 MiB): $bk"
+  echo "NOTE: If Magisk + LiteGapps were installed, reinstall Magisk after reboot (menu 4 -> Magisk or Magisk app)."
   run_i adb shell reboot || true
   if [ $apply = 1 ]; then
     show_banner "GUNCELLEME TAMAMLANDI (7/7) - KABLOYU ARTIK CEKEBILIRSINIZ" \
       "Tablet yeniden basliyor; ilk acilis uygulamalari hazirladigi icin 2-5 dakika surebilir." \
-      "Veriler ve uygulamalar korundu. Eski p9 yedegi: $bk" \
+      "Veriler ve uygulamalar korundu. Magisk kuruluysa acilista Magisk'i yeniden yukleyin." \
+      "Eski p9 ve p8 yedegi: $bk" \
       "Gunluk: $LOG"
   fi
 }

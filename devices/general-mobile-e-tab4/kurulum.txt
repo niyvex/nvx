@@ -1,12 +1,13 @@
-﻿General Mobile E-Tab 4 (Exynos 4412) için Android 10 Go (nvx1.1)
+﻿General Mobile E-Tab 4 (Exynos 4412) için Android 10 Go (nvx1.2)
 ================================================================
 
 General Mobile E-Tab 4 için resmî olmayan Android 10 (Go) (kod adı "mehmet", kart "willow"):
-Linux 7.1 çekirdeği, TWRP 3.7 kurtarma ve küçük bir ikinci U-Boot ile.
+Linux 7.1.1-nvx1.2 çekirdeği, TWRP 3.7 kurtarma ve küçük bir ikinci U-Boot ile.
 eMMC'nin boot alanındaki stok önyükleyici DEĞİŞTİRİLMEZ.
-Sürüm sayfası: https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1.1
-nvx1.1 = nvx1 + düzeltmeler; yalnız Android sistem imajı (p9) değişti. nvx1 kuruluysa verileri
-silmeden güncellemek için "NVX1'DEN GÜNCELLEME" bölümüne bak.
+Sürüm sayfası: https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1.2
+nvx1.2 = nvx1.1 + çekirdek düzeltmeleri (drm_crtc ekran yarışı + 3 üst akım brcmfmac Wi-Fi yaması).
+nvx1 veya nvx1.1 kuruluysa verileri silmeden güncellemek için "NVX1'DEN GÜNCELLEME" bölümüne bak.
+Magisk / LiteGapps kuruluysa güncellemeden sonra Magisk'i yeniden yüklemen gerekir.
 
 HANGİ TABLET? Yalnız YANDAN micro-USB ile şarj olan E-Tab 4 ("mehmet") içindir.
 ALTTAN 30 PİNLİ E-Tab 4 ve E-Tab 5 modellerine KURMAYIN.
@@ -26,7 +27,7 @@ ALTTAN 30 PİNLİ E-Tab 4 ve E-Tab 5 modellerine KURMAYIN.
 --------------------
 Zorunlu:
 - Bu sürüm: projenin GitHub sürüm sayfası
-    E-Tab4-nvx1.1.zip  (SHA-256 değeri sürüm sayfasında)
+    E-Tab4-nvx1.2.zip  (SHA-256 değeri sürüm sayfasında)
 - Android platform-tools (adb, fastboot):
     https://developer.android.com/tools/releases/platform-tools
     platform-tools-latest-windows.zip (Linux için -linux.zip)
@@ -65,7 +66,7 @@ Paket klasörünün (E-Tab4-nvx1.1) içi (adı -nvx1 ile biten imajlar nvx1.1'de
   bl02-v3-nvx1.img        ikinci U-Boot, sürüm 3 (p5)
   bl02-ram-nvx1.img       aynı U-Boot, kendi fastboot'unda kalır; kurulum ve geri dönüşte
                           yalnız RAM'den açılır, hiçbir yere yazılmaz
-  boot-7.1.1-nvx1.img     Linux 7.1.1 çekirdeği + ramdisk (p8)
+  boot-7.1.1-nvx1.2.img   Linux 7.1.1-nvx1.2 çekirdeği + ramdisk (p8)
   system-10go-nvx1.1.img    Android 10 Go sistemi (p9)
   nvx.cmd, nvx.ps1        Windows menüsü ve tüm Windows işlevleri (kurulum, RAM testi, doğrulama,
                           USB düzeltmesi, firmware, geri dönüş, Magisk)
@@ -176,7 +177,7 @@ olarak görünürse komutlardaki mmcblk1 yerine mmcblk0 yaz).
      adb shell "mount -t ext4 /dev/block/mmcblk1p10 /data && mkdir -p /data/stage/fw"
      adb push twrp-3.7.0_9-nvx1.img /data/stage/twrp.img
      adb push system-10go-nvx1.1.img  /data/stage/system.img
-     adb push boot-7.1.1-nvx1.img   /data/stage/boot.img
+     adb push boot-7.1.1-nvx1.2.img /data/stage/boot.img
      adb push bl02-v3-nvx1.img      /data/stage/bl02.img
      adb push fw/brcm               /data/stage/fw/brcm
      adb push fw/s5p-mfc.fw         /data/stage/fw/s5p-mfc.fw
