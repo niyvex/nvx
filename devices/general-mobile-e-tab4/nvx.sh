@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# nvx.sh - E-Tab 4 (Exynos 4412) nvx1.2 Linux tool and menu.
+# nvx.sh - E-Tab 4 (Exynos 4412) nvx1.3 Linux tool and menu.
 # All Linux functions (checksums, file picker, firmware extraction, stock zip preparation,
 # install, RAM test, restore, optional Magisk/LiteGapps) live here.
 # Run with no arguments for the interactive menu, or pass a subcommand:
@@ -18,8 +18,8 @@ DEV_SCRIPT="$PKG/device/willow-twrp.sh"
 TWRP_IMG=twrp-3.7.0_9-nvx1.img
 BL02_IMG=bl02-v3-nvx1.img
 BL02_RAM_IMG=bl02-ram-nvx1.img
-BOOT_IMG=boot-7.1.1-nvx1.2.img
-SYSTEM_IMG=system-10go-nvx1.1.img
+BOOT_IMG=boot-7.1.1-nvx1.3.img
+SYSTEM_IMG=system-10go-nvx1.3.img
 URL_STOCK=https://cdnvideo.eba.gov.tr/ETAB4/Yandan_sarjli_etab4.zip
 STOCK=""; MAGISK=""; LITEGAPPS=""
 
@@ -159,7 +159,7 @@ dev_progress() {
     if [ $warned = 0 ] && [ $(( $(date +%s) - still0 )) -ge $lim ]; then
       warned=1
       tty_clear
-      echo "UYARI: $(( lim / 60 )) dakikadir ilerleme yok. Kabloyu CEKMEYIN, pencereyi KAPATMAYIN. 20 dakika dolarsa ekranin fotografini cekin ve gunluk dosyasiyla destek isteyin: $LOG"
+      echo "UYARI: $(( lim / 60 )) dakikadir ilerleme yok (p9 SHA-256 geri-okuma dogrulamasi 10-15 dk sessiz surebilir). Kabloyu CEKMEYIN, pencereyi KAPATMAYIN. 20 dakika dolarsa ekranin fotografini cekin ve gunluk dosyasiyla destek isteyin: $LOG"
     fi
   done
   exec {fd}<&-

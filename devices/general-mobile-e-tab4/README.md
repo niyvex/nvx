@@ -8,11 +8,11 @@ Not affiliated with General Mobile or the Ministry of National Education.
 
 | | |
 |---|---|
-| Release | [`e-tab4-nvx1.2`](https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1.2) (update of `e-tab4-nvx1.1`: kernel `drm_crtc` + 3 upstream `brcmfmac` fixes) |
-| Android | 10 Go, build number `nvx1.1` (system image unchanged, base `QP1A.190711.019`) |
-| Kernel | `7.1.1-nvx1.2` (`drm_crtc` fence race + 3 upstream `brcmfmac` fixes) |
+| Release | [`e-tab4-nvx1.3`](https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1.3) (Android open MTP + `drm_crtc` + 3 upstream `brcmfmac` fixes) |
+| Android | 10 Go, build number `nvx1.3` (base `QP1A.190711.019`) |
+| Kernel | `7.1.1-nvx1.3` (`CONFIG_USB_CONFIGFS_UEVENT=y`, `drm_crtc`, 3 `brcmfmac` fixes) |
 | Recovery | TWRP `3.7.0_9-nvx1` (unchanged) |
-| Works | display 60 Hz, touch, Wi-Fi, hotspot, Bluetooth (A2DP), sound, camera, mic, 720p hardware video, sleep, auto-rotate, light sensor |
+| Works | display 60 Hz, touch, Wi-Fi, hotspot, Bluetooth (A2DP), sound, camera, mic, 720p hardware video, sleep, auto-rotate, light sensor, **Android MTP (file transfer)** |
 | Not yet | compass, smooth 1080p video |
 | Way back | stock Android 4.2.2, any time, from the official update zip |
 
@@ -40,12 +40,12 @@ alanındaki stok önyükleyiciye dokunulmaz; stok Android 4.2.2'ye her zaman dö
 ### İndirilecekler
 | Ne | Nereden |
 |---|---|
-| `E-Tab4-nvx1.2.zip` | [Sürüm sayfası `e-tab4-nvx1.2`](https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1.2) |
+| `E-Tab4-nvx1.3.zip` | [Sürüm sayfası `e-tab4-nvx1.3`](https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1.3) |
 | platform-tools (adb, fastboot) | https://developer.android.com/tools/releases/platform-tools |
 | Resmî E-Tab 4 güncelleme paketi | https://cdnvideo.eba.gov.tr/ETAB4/Yandan_sarjli_etab4.zip (topluluk paketi değil, yalnız bu) |
 | Yalnız Windows: Zadig | https://zadig.akeo.ie |
 
-`E-Tab4-nvx1.2.zip` ve diğer dosyaların SHA-256 değerleri sürüm sayfasındadır.
+`E-Tab4-nvx1.3.zip` ve diğer dosyaların SHA-256 değerleri sürüm sayfasındadır.
 
 Wi-Fi/Bluetooth firmware'i bu depoda **yoktur**; kurulum betiği onu sizin bilgisayarınızda resmî
 paketten çıkarır.
@@ -55,9 +55,9 @@ Adım adım Türkçe rehber: [`kurulum.txt`](kurulum.txt) (aynı dosya indirilen
 Kısaca: paketi açın → `nvx.cmd` (Linux: `./nvx.sh`) → **1 Kurulum** → **5 Hepsini sırayla** →
 resmî zip'i seçin → onay sorusuna `evet` yazın → "Devam için Enter" görünce bitti.
 
-### nvx1 / nvx1.1'den güncelleme (veriler korunur)
-nvx1 veya nvx1.1 zaten kuruluysa her şeyi baştan kurmanız gerekmez. Menü → **1 Kurulum** → **6 Yalnız sistemi güncelle**
-(Windows'ta **1 → 7**, **deneysel**: Linux'ta sınandı, Windows'ta henüz denenmedi). Sistem bölümü (p9) ve çekirdek (p8: `boot-7.1.1-nvx1.2.img`) güncellenir; uygulamalar, ayarlar ve fotoğraflar **korunur**. Betik önce eski p9 ve p8'in ilk 16 MiB'ını `backup-update-<tarih>` klasörüne yedekler. **Magisk / LiteGapps kuruluysa** açılış sonrası Magisk'i yeniden yükleyin (menü 4 → Magisk). Yalnız çekirdeği hızlıca güncellemek için sürüm sayfasındaki `boot-7.1.1-nvx1.2.img` dosyasını da kullanabilirsiniz.
+### nvx1 / nvx1.1 / nvx1.2'den güncelleme (veriler korunur)
+Önceki bir nvx sürümü kuruluysa her şeyi baştan kurmanız gerekmez. Menü → **1 Kurulum** → **6 Yalnız sistemi güncelle**
+(Windows'ta **1 → 7**). Hem Linux hem Windows 10/11'de doğrulandı. Sistem bölümü (p9: `system-10go-nvx1.3.img`) ve çekirdek (p8: `boot-7.1.1-nvx1.3.img`) güncellenir; uygulamalar, ayarlar ve fotoğraflar **korunur**. Betik önce eski p9 ve p8'in ilk 16 MiB'ını `backup-update-<tarih>` klasörüne yedekler. **Magisk / LiteGapps kuruluysa** açılış sonrası Magisk'i yeniden yükleyin (menü 4 → Magisk). **MTP için:** kabloyu takıp bildirim çubuğundan **"Dosya Aktarımı"** seçin.
 
 > **Fastboot'a geçiş:** stok Android 4.2.2'de fastboot'a giren **tuş yolu yoktur** (Ses Kısma + Güç
 > orada çalışmaz). Önce tablette Ayarlar → Tablet hakkında → "Derleme numarası"na 7 kez dokunun,
@@ -115,15 +115,15 @@ not changed; you can go back to stock Android 4.2.2 at any time.
 5. Extract the package to a short path without spaces or non-ASCII letters (e.g. `C:\etab4`).
 
 ### Quick install
-Download `E-Tab4-nvx1.2.zip` from the [release page](https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1.2)
+Download `E-Tab4-nvx1.3.zip` from the [release page](https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1.3)
 (SHA-256 on the release page), platform-tools and the official update zip (links in [Downloads](#downloads)). Then: extract → `nvx.cmd`
 (Linux `./nvx.sh`) → **1 Install** → **5 All in order** → pick the official zip → type `yes` → done when you
 see "press Enter". Everything else (fastboot entry, Windows driver, way back, security, test-keys) is in the
 detailed guide below.
 
-### Updating from nvx1 / nvx1.1 (data kept)
-If nvx1 or nvx1.1 is already installed you do not need a full install. Menu → **1 Install** → **6 Update the system
-only** (Windows: **1 → 7**, **experimental**: tested on a tablet from Linux, not yet tried on Windows). Both `p9` (system) and `p8` (boot: `boot-7.1.1-nvx1.2.img`) are updated; apps, settings and photos are **kept**. The script first backs up the old `p9` and the first 16 MiB of `p8` to `backup-update-<date>`. **If Magisk / LiteGapps are installed**, reinstall Magisk after reboot (menu 4 → Magisk). For a quick kernel-only update from `nvx1.1`, use `boot-7.1.1-nvx1.2.img` from the release page.
+### Updating from nvx1 / nvx1.1 / nvx1.2 (data kept)
+If an earlier nvx build is installed you do not need a full install. Menu → **1 Install** → **6 Update the system
+only** (Windows: **1 → 7**, **experimental**: tested on a tablet from Linux, not yet tried on Windows). Both `p9` (`system-10go-nvx1.3.img`) and `p8` (`boot-7.1.1-nvx1.3.img`) are updated; apps, settings and photos are **kept**. The script first backs up the old `p9` and the first 16 MiB of `p8` to `backup-update-<date>`. **If Magisk / LiteGapps are installed**, reinstall Magisk after reboot (menu 4 → Magisk). **For MTP:** plug in the USB cable and choose **"File Transfer"** from the USB notification.
 
 ---
 
@@ -133,7 +133,7 @@ only** (Windows: **1 → 7**, **experimental**: tested on a tablet from Linux, n
 Required:
 | What | Where | File |
 |---|---|---|
-| This release | [release page `e-tab4-nvx1.2`](https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1.2) | `E-Tab4-nvx1.2.zip` (SHA-256 on the release page) |
+| This release | [release page `e-tab4-nvx1.3`](https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1.3) | `E-Tab4-nvx1.3.zip` (SHA-256 on the release page) |
 | Android platform-tools (`adb`, `fastboot`) | https://developer.android.com/tools/releases/platform-tools | `platform-tools-latest-windows.zip` / `-linux.zip` |
 | Official E-Tab 4 update zip (Wi-Fi/Bluetooth firmware is taken from it on your computer) | https://cdnvideo.eba.gov.tr/ETAB4/Yandan_sarjli_etab4.zip | `Yandan_sarjli_etab4.zip` |
 | Windows only: USB driver tool | https://zadig.akeo.ie | `zadig-*.exe` |
@@ -165,8 +165,8 @@ Contents of the package folder `E-Tab4-nvx1.1` (images whose name ends in `-nvx1
 | `twrp-3.7.0_9-nvx1.img` | TWRP 3.7.0_9 recovery (p6) |
 | `bl02-v3-nvx1.img` | secondary U-Boot, version 3 (p5) |
 | `bl02-ram-nvx1.img` | the same U-Boot built to stay in its fastboot; only started from RAM during install/restore, never written |
-| `boot-7.1.1-nvx1.2.img` | Linux 7.1.1-nvx1.2 kernel + ramdisk (p8) |
-| `system-10go-nvx1.1.img` | Android 10 Go system (p9) |
+| `boot-7.1.1-nvx1.3.img` | Linux 7.1.1-nvx1.3 kernel + ramdisk (p8) |
+| `system-10go-nvx1.3.img` | Android 10 Go system with FunctionFS MTP (p9) |
 | `nvx.cmd`, `nvx.ps1` | Windows menu and all Windows functions (install, RAM test, verify, USB fix, firmware, restore, Magisk) |
 | `nvx.sh` | Linux menu and all Linux functions (same scope as `nvx.ps1`) |
 | `device/willow-twrp.sh` | helper script that runs inside TWRP on the tablet |
@@ -276,7 +276,7 @@ adb shell "umount /sdcard 2>/dev/null; umount /data 2>/dev/null; mke2fs -t ext4 
 adb shell "mount -t ext4 /dev/block/mmcblk1p10 /data && mkdir -p /data/stage/fw"
 adb push twrp-3.7.0_9-nvx1.img /data/stage/twrp.img
 adb push system-10go-nvx1.1.img  /data/stage/system.img
-adb push boot-7.1.1-nvx1.2.img /data/stage/boot.img
+adb push boot-7.1.1-nvx1.3.img /data/stage/boot.img
 adb push bl02-v3-nvx1.img      /data/stage/bl02.img
 adb push fw/brcm               /data/stage/fw/brcm
 adb push fw/s5p-mfc.fw         /data/stage/fw/s5p-mfc.fw

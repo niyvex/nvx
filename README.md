@@ -13,7 +13,7 @@ Unofficial, open-source Android builds for old tablets that no longer receive up
 | Device / Cihaz | Android | Download / İndir | Guide / Rehber |
 |---|---|---|---|
 | **General Mobile E-Tab 5** (`MT6592`, 2 GB RAM) | **15 Go** (LineageOS 22.2) | [`e-tab5-nvx1`](https://github.com/niyvex/nvx/releases/tag/e-tab5-nvx1) (`E-Tab5-nvx1-kurulum.zip`) | **[Türkçe](devices/general-mobile-e-tab5/KURULUM.md)** · **[English](devices/general-mobile-e-tab5/INSTALL.md)** · [Sayfa / Page](devices/general-mobile-e-tab5/) |
-| **General Mobile E-Tab 4** (yandan micro-USB / side micro-USB, `mehmet`) | **10 Go** | [`e-tab4-nvx1.2`](https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1.2) | **[Türkçe + English](devices/general-mobile-e-tab4/)** |
+| **General Mobile E-Tab 4** (yandan micro-USB / side micro-USB, `mehmet`) | **10 Go** | [`e-tab4-nvx1.3`](https://github.com/niyvex/nvx/releases/tag/e-tab4-nvx1.3) | **[Türkçe + English](devices/general-mobile-e-tab4/)** |
 
 > [!IMPORTANT]
 > Yalnız kendi modelinize ait sürümü kurun; başlamadan önce cihaz rehberini okuyun.
@@ -58,7 +58,7 @@ Binaries (images, install packages, source archives) are published only as GitHu
 ### E-Tab 4
 | Component | Licence | Source |
 |---|---|---|
-| Linux 7.1.1 + board changes (main and TWRP kernels) | GPL-2.0 | release assets `linux-7.1.1-nvx1.2-source.tar.xz` (`linux-7.1.1-*-source.tar.xz`) + `.config` and `patches-nvx1.2/` in `devices/general-mobile-e-tab4/source/` |
+| Linux 7.1.1 + board changes (main and TWRP kernels) | GPL-2.0 | release assets `linux-7.1.1-nvx1.3-source.tar.xz` (`linux-7.1.1-*-source.tar.xz`) + `.config` and `patches-nvx1.3/` in `devices/general-mobile-e-tab4/source/` |
 | U-Boot 2026.10 + board changes (secondary boot loader) | GPL-2.0+ | release asset `u-boot-bl02-source.tar.xz` |
 | TWRP 3.7.0_9 | Apache-2.0 / GPL parts | project list with commits and my patches: `source/twrp-userspace/` |
 | AOSP Android 10 (`android-10.0.0_r47`) | Apache-2.0 and others (NOTICE inside the image) | https://android.googlesource.com + my changes in `source/android/` |

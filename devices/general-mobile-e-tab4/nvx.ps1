@@ -24,8 +24,8 @@ $Script:DeviceScript = Join-Path $Script:Pkg "device\willow-twrp.sh"
 $Script:TwrpImg      = "twrp-3.7.0_9-nvx1.img"
 $Script:Bl02Img      = "bl02-v3-nvx1.img"
 $Script:Bl02RamImg   = "bl02-ram-nvx1.img"
-$Script:BootImg      = "boot-7.1.1-nvx1.2.img"
-$Script:SystemImg    = "system-10go-nvx1.1.img"
+$Script:BootImg      = "boot-7.1.1-nvx1.3.img"
+$Script:SystemImg    = "system-10go-nvx1.3.img"
 $Script:UrlStock     = "https://cdnvideo.eba.gov.tr/ETAB4/Yandan_sarjli_etab4.zip"
 $Script:StockZipPath = ""
 $Script:MagiskPath   = ""
@@ -244,7 +244,7 @@ function Read-Choice([string]$Prompt) {
     } else {
       $val = Read-Host $Prompt
     }
-    if ($null -ne $val) { Append-NvxLogOnly "[menu] ${Prompt}: $val" }
+    if ($null -ne $val) { $val = $val.Trim(); Append-NvxLogOnly "[menu] ${Prompt}: $val" }
     return $val
   } catch { return $null }
 }
@@ -1005,7 +1005,7 @@ function Invoke-AdbShellProgress {
     $limit = if ($lastPos -ge 0) { 3 } else { 12 }
     if ($stillMin -ge $limit -and -not $warned) {
       $warned = $true
-      Write-NvxLog ("UYARI: " + $stillMin + " dakikadir ilerleme yok. Kabloyu CEKMEYIN, pencereyi KAPATMAYIN. 20 dakika dolarsa ekranin fotografini cekin ve gunluk dosyasiyla destek isteyin: " + $env:NVX_LOG)
+      Write-NvxLog ("UYARI: " + $stillMin + " dakikadir ilerleme yok (p9 SHA-256 geri-okuma dogrulamasi 10-15 dk sessiz surebilir). Kabloyu CEKMEYIN, pencereyi KAPATMAYIN. 20 dakika dolarsa ekranin fotografini cekin ve gunluk dosyasiyla destek isteyin: " + $env:NVX_LOG)
     }
     if ($lastPos -ge 0 -and $lastTot -gt 0) {
       $curMb = Format-MB $lastPos; $totMb = Format-MB $lastTot

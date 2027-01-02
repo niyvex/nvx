@@ -1,0 +1,73 @@
+--- a/device/nvx/willow/init.mehmet.rc
++++ b/device/nvx/willow/init.mehmet.rc
+@@ -93,6 +93,70 @@
+     # nvx0.9.25: a held Volume Down at boot must not start safe mode (it makes
+     # Magisk disable every module for good). Android checks this setting first.
+     exec_background - system system -- /system/bin/settings put global safe_boot_disallowed 1
++    # nvx1.3: register fixed UFP/sink/device USB port so Android 10 USB Preferences
++    # (File Transfer / PTP / No data transfer) are enabled without an IUsb HAL.
++    exec_background u:r:shell:s0 shell shell -- /system/bin/sh -c "/system/bin/dumpsys usb add-port port0 ufp && /system/bin/dumpsys usb connect-port port0 ufp sink device"
+ 
+ on property:ro.serialno=*
+     write /config/usb_gadget/g1/strings/0x409/serialnumber ${ro.serialno}
++
++# Android open MTP/PTP via FunctionFS (nvx1.3). Requires CONFIG_USB_CONFIGFS_UEVENT=y.
++on post-fs
++    mkdir /config/usb_gadget/g1/functions/ffs.mtp
++    mkdir /config/usb_gadget/g1/functions/ffs.ptp
++    mkdir /dev/usb-ffs/mtp 0770 mtp mtp
++    mkdir /dev/usb-ffs/ptp 0770 mtp mtp
++    mount functionfs mtp /dev/usb-ffs/mtp rmode=0770,fmode=0660,uid=1024,gid=1024,no_disconnect=1
++    mount functionfs ptp /dev/usb-ffs/ptp rmode=0770,fmode=0660,uid=1024,gid=1024,no_disconnect=1
++    write /config/usb_gadget/g1/os_desc/use 1
++    write /config/usb_gadget/g1/os_desc/b_vendor_code 0x1
++    write /config/usb_gadget/g1/os_desc/qw_sign "MSFT100"
++    symlink /config/usb_gadget/g1/configs/b.1 /config/usb_gadget/g1/os_desc/b.1
++
++on boot
++    setprop sys.usb.mtp.device_type 3
++
++on property:sys.usb.config=adb && property:sys.usb.configfs=1
++    write /config/usb_gadget/g1/idProduct 0x4EE7
++
++on property:sys.usb.config=mtp && property:sys.usb.configfs=1
++    rm /config/usb_gadget/g1/configs/b.1/f1
++    rm /config/usb_gadget/g1/configs/b.1/f2
++    rm /config/usb_gadget/g1/configs/b.1/f3
++    write /config/usb_gadget/g1/idProduct 0x4EE1
++    write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration "mtp"
++    symlink /config/usb_gadget/g1/functions/ffs.mtp /config/usb_gadget/g1/configs/b.1/f1
++    write /config/usb_gadget/g1/UDC ${sys.usb.controller}
++    setprop sys.usb.state ${sys.usb.config}
++
++on property:sys.usb.ffs.ready=1 && property:sys.usb.config=mtp,adb && property:sys.usb.configfs=1
++    rm /config/usb_gadget/g1/configs/b.1/f1
++    rm /config/usb_gadget/g1/configs/b.1/f2
++    rm /config/usb_gadget/g1/configs/b.1/f3
++    write /config/usb_gadget/g1/idProduct 0x4EE2
++    write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration "mtp_adb"
++    symlink /config/usb_gadget/g1/functions/ffs.mtp /config/usb_gadget/g1/configs/b.1/f1
++    symlink /config/usb_gadget/g1/functions/ffs.adb /config/usb_gadget/g1/configs/b.1/f2
++    write /config/usb_gadget/g1/UDC ${sys.usb.controller}
++    setprop sys.usb.state ${sys.usb.config}
++
++on property:sys.usb.config=ptp && property:sys.usb.configfs=1
++    rm /config/usb_gadget/g1/configs/b.1/f1
++    rm /config/usb_gadget/g1/configs/b.1/f2
++    rm /config/usb_gadget/g1/configs/b.1/f3
++    write /config/usb_gadget/g1/idProduct 0x4EE5
++    write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration "ptp"
++    symlink /config/usb_gadget/g1/functions/ffs.ptp /config/usb_gadget/g1/configs/b.1/f1
++    write /config/usb_gadget/g1/UDC ${sys.usb.controller}
++    setprop sys.usb.state ${sys.usb.config}
++
++on property:sys.usb.ffs.ready=1 && property:sys.usb.config=ptp,adb && property:sys.usb.configfs=1
++    rm /config/usb_gadget/g1/configs/b.1/f1
++    rm /config/usb_gadget/g1/configs/b.1/f2
++    rm /config/usb_gadget/g1/configs/b.1/f3
++    write /config/usb_gadget/g1/idProduct 0x4EE6
++    write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration "ptp_adb"
++    symlink /config/usb_gadget/g1/functions/ffs.ptp /config/usb_gadget/g1/configs/b.1/f1
++    symlink /config/usb_gadget/g1/functions/ffs.adb /config/usb_gadget/g1/configs/b.1/f2
++    write /config/usb_gadget/g1/UDC ${sys.usb.controller}
++    setprop sys.usb.state ${sys.usb.config}

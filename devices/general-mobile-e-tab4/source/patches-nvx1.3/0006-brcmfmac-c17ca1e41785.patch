@@ -1,0 +1,45 @@
+From c17ca1e417857fb0fea16aedac7e73d05b93a6db Mon Sep 17 00:00:00 2001
+From: Shirong Zhao <shxzhaosr@163.com>
+Date: Fri, 9 Oct 2026 15:22:32 +0800
+Subject: [PATCH] wifi: brcmfmac: drop glom superframe on header parse failure
+
+brcmf_sdio_rxglom() uses rd_new.len_nxtfrm and rd_new.dat_offset
+right after the superframe brcmf_sdio_hdparse() without checking
+errcode.  On parse failure those fields are either uninitialized
+(the early -ENODATA/-EIO/-EPROTO returns) or hold a rejected value
+(the -ENXIO bad-offset return), so bus->cur_read.len gets garbage
+and skb_pull() runs with a garbage length.
+
+Check errcode first and drop the superframe with the same cleanup
+used for a bad subframe below.
+
+Signed-off-by: Shirong Zhao <shxzhaosr@163.com>
+Acked-by: Arend van Spriel <arend.vanspriel@broadcom.com>
+Link: https://patch.msgid.link/20261009072232.18-1-shxzhaosr@163.com
+Signed-off-by: Johannes Berg <johannes.berg@intel.com>
+---
+ .../net/wireless/broadcom/brcm80211/brcmfmac/sdio.c   | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/drivers/net/wireless/broadcom/brcm80211/brcmfmac/sdio.c b/drivers/net/wireless/broadcom/brcm80211/brcmfmac/sdio.c
+index cea52d40881776..d30468cac360fb 100644
+--- a/drivers/net/wireless/broadcom/brcm80211/brcmfmac/sdio.c
++++ b/drivers/net/wireless/broadcom/brcm80211/brcmfmac/sdio.c
+@@ -1649,6 +1649,17 @@ static u8 brcmf_sdio_rxglom(struct brcmf_sdio *bus, u8 rxseq)
+ 		sdio_claim_host(bus->sdiodev->func1);
+ 		errcode = brcmf_sdio_hdparse(bus, pfirst->data, &rd_new,
+ 					     BRCMF_SDIO_FT_SUPER);
++		if (errcode) {
++			/* Superframe header is bad; rd_new fields are not
++			 * valid here. Drop it like a bad subframe below.
++			 */
++			brcmf_sdio_rxfail(bus, true, false);
++			bus->sdcnt.rxglomfail++;
++			brcmf_sdio_free_glom(bus);
++			sdio_release_host(bus->sdiodev->func1);
++			bus->cur_read.len = 0;
++			return 0;
++		}
+ 		sdio_release_host(bus->sdiodev->func1);
+ 		bus->cur_read.len = rd_new.len_nxtfrm << 4;
+ 
